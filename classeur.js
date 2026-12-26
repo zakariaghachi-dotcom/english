@@ -53,6 +53,7 @@ function ficheDoc(g, s) {
   ${ficheBody(g, s)}
   <div class="fsign"><div class="sign"></div>${trainerSign()}</div></section>`;
 }
+const fmtY = d => /^\d{4}$/.test(String(d || '').trim()) ? String(d).trim() : d ? fmtS(d) : '';
 const fmtL = d => { if (!d) return ''; const x = parseD(d); return x.toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }); };
 
 /* ---------- teacher's folder (classeur pédagogique) ---------- */
@@ -72,7 +73,7 @@ function vClasseur() {
   <section class="page cover">${letterHead("TEACHER'S FOLDER")}<div class="covt"><div class="title">Teacher's Folder</div><div>Training year ${esc(DATA.year || '')}</div>
     <table class="ft hd" style="max-width:640px;margin:24px auto 0"><tr><td><b>Trainer</b></td><td>${cell(t.nom)}</td></tr><tr><td><b>Staff number</b></td><td>${cell(t.matricule) || '—'}</td></tr><tr><td><b>Subject</b></td><td>Technical English</td></tr><tr><td><b>Groups</b></td><td>${esc(G.map(g => g.code).join(', '))}</td></tr></table></div></section>
   ${page('Trainer identification', `
-    ${tbl(['', '', '', ''], [`<tr><td><b>Full name</b></td><td>${cell(t.nom)}</td><td><b>Staff number</b></td><td>${cell(t.matricule)}</td></tr>`, `<tr><td><b>Recruitment date</b></td><td>${fmtL(t.dateRecrutement)}</td><td><b>Grade</b></td><td>${cell(t.grade)}</td></tr>`, `<tr><td><b>Diploma</b></td><td>${cell(t.diplome)}</td><td><b>Date obtained</b></td><td>${fmtL(t.dateDiplome)}</td></tr>`, `<tr><td><b>Original specialty</b></td><td>${cell(t.specialiteOrigine)}</td><td><b>Assigned specialty</b></td><td>${cell(t.specialiteAffectation)}</td></tr>`])}
+    ${tbl(['', '', '', ''], [`<tr><td><b>Full name</b></td><td>${cell(t.nom)}</td><td><b>Staff number</b></td><td>${cell(t.matricule)}</td></tr>`, `<tr><td><b>Recruitment date</b></td><td>${fmtY(t.dateRecrutement)}</td><td><b>Grade</b></td><td>${cell(t.grade)}</td></tr>`, `<tr><td><b>Diploma</b></td><td>${cell(t.diplome)}</td><td><b>Date obtained</b></td><td>${fmtY(t.dateDiplome)}</td></tr>`, `<tr><td><b>Original specialty</b></td><td>${cell(t.specialiteOrigine)}</td><td><b>Assigned specialty</b></td><td>${cell(t.specialiteAffectation)}</td></tr>`])}
     <h3>Skills assessment results</h3>${tbl(['Modules', 'Level (mastered / initiated / beginner / not assessed)'], (DATA.competences || []).length ? DATA.competences.map(c => `<tr><td>${cell(c.module)}</td><td>${cell(c.niveau)}</td></tr>`) : ['<tr><td>&nbsp;</td><td></td></tr>'])}
     <h3>Further training in the last two years</h3>${tbl(['Date', 'Place', 'Theme', 'Modules concerned', 'Fields'], (DATA.perfectionnement || []).length ? DATA.perfectionnement.map(p => `<tr><td>${fmtL(p.date)}</td><td>${cell(p.lieu)}</td><td>${cell(p.theme)}</td><td>${cell(p.modules)}</td><td>${cell(p.filieres)}</td></tr>`) : empty(1))}
     <h3>Training during the current year</h3>${tbl(['Theme', 'Place', 'From', 'To', 'Days', 'Sessions to make up'], (DATA.formationsAnnee || []).length ? DATA.formationsAnnee.map(p => `<tr><td>${cell(p.theme)}</td><td>${cell(p.lieu)}</td><td>${fmtL(p.du)}</td><td>${fmtL(p.au)}</td><td>${cell(p.jours)}</td><td>${cell(p.recup)}</td></tr>`) : ['<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>'])}
