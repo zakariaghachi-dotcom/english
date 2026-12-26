@@ -34,12 +34,14 @@ function ficheBody(g, s) {
   const P = prepRows(p), mins = arr => (arr || []).reduce((a, x) => a + (+x.minutes || 0), 0);
   const blk = (title, rows, labelCol) => !rows.length ? '' : `<table class="ft"><colgroup><col style="width:19%"><col><col style="width:9%"></colgroup>
     <tr><th>${labelCol || ''}</th><th>${title}</th><th>Time</th></tr>
-    ${rows.map(r => `<tr><td class="lab">${r.lab}</td><td>${r.body}</td><td class="tm">${r.min ? r.min + ' min' : ''}</td></tr>`).join('')}</table>`;
-  const strat = st => (st || []).map(x => `<p><b>${esc(x.m || '')}</b>${x.note ? ': ' + esc(x.note) : ''}</p>`).join('');
-  const total = mins(P.intro) + mins(P.parts) + mins(P.conclusion);
-  return blk('Introduction', (P.intro || []).map(x => ({ lab: `<b>${esc(x.label)}</b>`, body: paras(x.text), min: x.minutes })))
-    + blk('Development', (P.parts || []).map(x => ({ lab: strat(x.strategies), body: `<p><b>${esc(x.title)}</b></p>${paras(x.text)}`, min: x.minutes })), 'Teaching strategies')
-    + blk('Conclusion', (P.conclusion || []).map(x => ({ lab: `<b>${esc(x.label)}</b>`, body: paras(x.text), min: x.minutes })))
+    ${rows.map(r => `<tr><td class="lab">${r.lab}</td><td>${r.body}</td><td class="tm"><span${edpAttr(g, s, r.sec, r.i, 'minutes')}>${r.min || 0}</span> min</td></tr>`).join('')}</table>`;
+  const strat = st => (st || []).map(x => `${esc(x.m || '')}${x.note ? ': ' + esc(x.note) : ''}`).join('\n');
+  const total = mins(P.intro) + mins(P.parts) + mins(P.conclusion), E = (sec, i, f) => edpAttr(g, s, sec, i, f);
+  const txt = (sec, i, v) => `<div${E(sec, i, 'text')} style="white-space:pre-line">${esc(lines(v).join('\n'))}</div>`;
+  const mn = (sec, i, m) => `<span${E(sec, i, 'minutes')}>${m || 0}</span>`;
+  return blk('Introduction', (P.intro || []).map((x, i) => ({ lab: `<b${E('intro', i, 'label')}>${esc(x.label)}</b>`, body: txt('intro', i, x.text), min: x.minutes, i, sec: 'intro' })))
+    + blk('Development', (P.parts || []).map((x, i) => ({ lab: `<div${E('parts', i, 'strat')} style="white-space:pre-line;font-weight:700">${strat(x.strategies)}</div>`, body: `<p><b${E('parts', i, 'title')}>${esc(x.title)}</b></p>${txt('parts', i, x.text)}`, min: x.minutes, i, sec: 'parts' })), 'Teaching strategies')
+    + blk('Conclusion', (P.conclusion || []).map((x, i) => ({ lab: `<b${E('conclusion', i, 'label')}>${esc(x.label)}</b>`, body: txt('conclusion', i, x.text), min: x.minutes, i, sec: 'conclusion' })))
     + (total ? `<p class="small muted" style="text-align:right">Total: ${Math.floor(total / 60)} h ${String(total % 60).padStart(2, '0')}</p>` : '');
 }
 const fmtY = d => /^\d{4}$/.test(String(d || '').trim()) ? String(d).trim() : d ? fmtS(d) : '';
