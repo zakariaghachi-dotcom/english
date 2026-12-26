@@ -117,7 +117,7 @@ function vReview(g) {
 /* ---------- read-only page for the DP ---------- */
 function dpCard() {
   const sh = (DATA.dpShares || []).find(x => x.on !== false), api = ls.get(LS.api), url = sh && api ? `${STUDENT_PAGE.replace('student.html', 'dp.html')}#a=${encodeURIComponent(api)}&t=${sh.token}` : '';
-  return card(`${ic('eye')} Page for the Head of Training`, `<p class="sub">A read-only page: progression, hours done, attendance, tests and marks of every group. Always up to date, nothing to print. Only people with the link can open it.</p>
+  return card(`${ic('eye')} Page for the DP`, `<p class="sub">A read-only page: progression, hours done, attendance, tests and marks of every group. Always up to date, nothing to print. Only people with the link can open it.</p>
     ${sh ? `<input readonly value="${esc(url)}" onclick="this.select()"><div class="actions"><button data-act="copytxt" data-v="${esc(url)}">${ic('copy')} Copy the link</button><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${ic('link')} Open</a><button class="danger" data-act="dpoff">Stop the link</button></div>
     <textarea id="dpMsg" rows="4">${esc(`Dear Sir,\n\nHere is the follow-up link for my English groups (progress, hours taught, attendance and assessments). It is updated continuously:\n${url}\n\nKind regards,\n${(DATA.trainer || {}).nom || ''}`)}</textarea><div class="actions"><button data-act="copy" data-id="dpMsg">${ic('copy')} Copy the message</button></div>`
     : `<div class="actions"><button class="primary" data-act="dpon">${ic('link')} Create the link</button></div>`}<p class="sub">Needs the sync script v9.</p>`);
@@ -137,7 +137,7 @@ function vReportHours(ym) {
     ${rows.map(({ g, s }) => `<tr><td>${esc(fmtS(s.doneDate))}</td><td>${esc(g.code)}</td><td>${esc(g.filiere || '')}</td><td>${esc(g.module || '')}</td><td>S${s.n}${isTeams(s) ? ' (online)' : ''}</td><td>${esc(g.archivedStub ? g.etabName || '' : etabOf(g).name)}</td><td>${s.doneHours ?? s.hours} h</td></tr>`).join('') || '<tr><td colspan="7">No session taught this month.</td></tr>'}</table>
     <h3>Summary</h3><div class="tbl"><table class="ft"><tr><th>Group</th><th>Hours this month</th><th>Hours since the start of the module</th><th>Module hours</th></tr>${DATA.groups.filter(g => tot[g.code] || (!g.archived && g.sessions.some(s => (s.plannedDate || '').startsWith(ym)))).map(g => `<tr><td>${esc(g.code)}</td><td>${tot[g.code] || 0} h</td><td>${doneHours(g)} h</td><td>${g.hours} h</td></tr>`).join('')}${(DATA.archives || []).filter(z => tot[z.code]).map(z => `<tr><td>${esc(z.code)}</td><td>${tot[z.code]} h</td><td>${z.hoursDone || ''} h</td><td>${z.hours || ''} h</td></tr>`).join('')}<tr><th>Total</th><th>${all} h</th><th></th><th></th></tr></table></div>
     <p>This statement is closed at ${all} hour(s) for ${label}.</p>
-    <div class="fsign"><div class="sign">Seen by the Head of Training: ______________________</div>${trainerSign()}</div></section></div>`;
+    <div class="fsign"><div class="sign">Seen by the DP: ______________________</div>${trainerSign()}</div></section></div>`;
 }
 function hoursXls(ym) {
   const rows = DATA.groups.concat((DATA.archives || []).map(z => ({ ...z, sessions: z.done || [], archivedStub: true }))).flatMap(g => g.sessions.filter(s => s.doneDate && s.doneDate.startsWith(ym)).map(s => [fmtS(s.doneDate), g.code, g.filiere || '', g.module || '', 'S' + s.n + (isTeams(s) ? ' (online)' : ''), g.archivedStub ? g.etabName || '' : etabOf(g).name, +(s.doneHours ?? s.hours)]));

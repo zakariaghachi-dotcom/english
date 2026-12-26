@@ -120,7 +120,7 @@ function reportCard(g, s) {
     <h3>Assessments</h3><div class="tbl"><table class="ft"><tr><th>Diagnostic /50</th><th>CC1 /20</th><th>CC2 /20</th><th>EFM /40</th><th>Average /20</th></tr><tr><td>${esc(m.diag ?? '—')}</td><td>${m.cc1Abs ? 'Absent' : esc(m.cc1 ?? '—')}</td><td>${m.cc2Abs ? 'Absent' : esc(m.cc2 ?? '—')}</td><td>${m.efmAbs ? 'Absent' : esc(m.efm ?? '—')}</td><td><b>${ms.length ? avg(ms).toFixed(2) : '—'}</b></td></tr></table></div>
     <h3>Attendance and work</h3><div class="tbl"><table class="ft"><tr><th>Sessions attended</th><th>Absences</th><th>Participation</th><th>Online homework</th></tr><tr><td>${held - a} / ${held}</td><td>${a}</td><td>${p > 0 ? '+' : ''}${p}</td><td>${hwAll ? `${hwDone} / ${hwAll}` : '—'}${hr != null ? ` (${Math.round(hr * 100)} %)` : ''}</td></tr></table></div>
     <h3>Trainer's comment</h3><p class="apprtext">${esc(ap)}</p>
-    <div class="fsign"><div class="sign">Seen by the Head of Training: ______________________</div>${trainerSign()}</div></section>`;
+    <div class="fsign"><div class="sign">Seen by the DP: ______________________</div>${trainerSign()}</div></section>`;
 }
 function vCards(g, sid) {
   const list = sid ? [student(g, sid)].filter(Boolean) : roster(g);
@@ -155,7 +155,7 @@ function vInspection() {
   <div class="doc"><section class="page">${docHead('INSPECTION PACK', 'English', G[0])}
     <table class="ft hd"><tr><td><b>Trainer:</b> ${esc(DATA.trainer.nom || '')}</td><td><b>Subject:</b> English</td><td><b>Date:</b> ${esc(fmtS(today()))}</td><td><b>Groups:</b> ${G.map(g => esc(g.code)).join(', ')}</td></tr></table>
     <h3>Contents</h3><ol>${G.map(g => `<li>${esc(g.code)} — progress, attendance, assessments</li>`).join('')}<li>Trainer's pedagogical folder and lesson plans</li></ol>
-    <div class="fsign"><div class="sign">Seen by the Head of Training: ______________________</div>${trainerSign()}</div></section>
+    <div class="fsign"><div class="sign">Seen by the DP: ______________________</div>${trainerSign()}</div></section>
   ${G.map(g => `<section class="page">${docHead(`PROGRESS · ${g.code}`, `${g.module} · ${g.filiere}`, g)}
     <table class="ft"><tr><th>Session</th><th>Date</th><th>Hours</th><th>Theme</th><th>Objective</th><th>Taught</th></tr>${g.sessions.map(s => `<tr><td>S${s.n}</td><td>${esc(fmtS(s.doneDate || s.plannedDate) || '')}</td><td>${s.doneHours ?? s.hours} h</td><td>${esc(s.title)}</td><td>${esc(objShort(s))}</td><td>${s.doneDate ? 'Yes' : '—'}</td></tr>`).join('')}</table>
     <h3>Attendance</h3><div class="tbl"><table class="ft"><tr><th>N°</th><th>Trainee</th><th>Absences</th><th>Late</th><th>CC1</th><th>CC2</th><th>EFM</th></tr>${roster(g).map((s, i) => { const m = (g.marks || {})[s.id] || {}; return `<tr><td>${i + 1}</td><td>${esc(s.name)}</td><td>${absCount(g, s.id)}</td><td>${g.sessions.reduce((x, y) => x + (y.lates || []).filter(z => z === s.id).length, 0)}</td><td>${esc(m.cc1 ?? '')}</td><td>${esc(m.cc2 ?? '')}</td><td>${esc(m.efm ?? '')}</td></tr>`; }).join('')}</table></div></section>

@@ -22,7 +22,7 @@
 <div class="wrap" id="app"><div class="card">Loading…</div></div>
 <script>
 'use strict';
-/* Read-only follow-up page for the Head of Training: dp.html#a=<script>&t=<token>. Data comes from the script; nothing is stored here. */
+/* Read-only follow-up page for the DP: dp.html#a=<script>&t=<token>. Data comes from the script; nothing is stored here. */
 const $ = s => document.querySelector(s), esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const H = new URLSearchParams(location.hash.slice(1)), api = H.get('a'), tok = H.get('t');
 const fr = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';

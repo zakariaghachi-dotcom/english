@@ -105,7 +105,7 @@ function actionsHtml(g, a, S, fr) {
 
 /* ---------- results analysis report for the DP (English, signed) ---------- */
 function vReportAnalysis(g, a) {
-  if (!a) return empty('Unknown test.'); const S = examStats(g, a), e = a.type === 'EFM' ? 'End-of-module exam' : 'Continuous assessment', qn = q => 'Q' + (q.noA || q.no || '');
+  if (!a) return empty('Unknown test.'); const S = examStats(g, a), e = a.type === 'EFM' ? 'EFM' : 'CC', qn = q => 'Q' + (q.noA || q.no || '');
   return `<div class="noprint">${back(`#/analysis/${g.id}/${a.type}`, 'Analysis')}${head('For the DP · signed', 'Results analysis report', '')}<div class="actions">${NATIVE ? '' : `<button class="primary" onclick="window.print()">${ic('printer')} Print / PDF</button>`}<button data-act="ask" data-t="${esc(`${g.code} ${a.type}: make the PDF of the results analysis report (signed) from the app`)}" data-g="${esc(g.id)}">${ic('pdf')} PDF from Claude</button></div></div>
   <div class="doc"><section class="page">${docHead(`RESULTS ANALYSIS · ${a.type} · ${g.code}`, `${g.module} · ${g.filiere}`, g)}
     <table class="ft hd"><tr><td><b>Assessment:</b> ${e} (${a.type}) · ${S.oral ? 'oral' : 'written'}</td><td><b>Date:</b> ${esc(fmtS(a.doneDate || a.plannedDate) || '')}</td><td><b>Trainees:</b> ${roster(g).length} · assessed ${S.n} · absent ${S.absent.length}</td><td><b>Marked out of:</b> ${S.max}${!S.oral && S.plan ? ` · ${OMR.nQ(S.plan)} MCQ × ${fmtPts(S.plan.pts)} pt${S.plan.writing ? ` + writing /${S.plan.writing}` : ''}` : ''}</td></tr></table>
@@ -117,7 +117,7 @@ function vReportAnalysis(g, a) {
       ${S.trainees.map(t => `<tr><td>${t.no}</td><td>${esc(t.s.name)}</td><td>${t.abs ? 'Absent' : t.v == null ? '—' : fmtPts(t.v)}</td><td>${esc(t.weak || '')}</td><td>${['cc1', 'cc2', 'efm'].map(x => t.pr[x] == null ? '—' : r1(t.pr[x])).join(' → ')}</td><td>${t.abs ? 'Catch-up test' : t.v == null ? '' : t.v < S.max / 2 ? 'Needs support' : t.drop ? 'Going down' : t.v >= S.max * 0.75 ? 'Very good' : ''}</td></tr>`).join('')}</table>
     ${S.tests.filter(t => t.v != null).length > 1 || S.others.length ? `<h3>${S.qs.length ? 5 : 4}. Comparison (averages /20)</h3><p>${S.tests.filter(t => t.v != null).map(t => `${esc(g.code)} ${t.t}: ${r1(t.v)}`).join(' · ')}${S.others.length ? ' · ' + S.others.map(o => `${esc(o.g.code)} ${a.type}: ${r1(o.v)}`).join(' · ') : ''}</p>` : ''}
     <h3>Remedial measures</h3>${actionsHtml(g, a, S, true)}
-    <div class="fsign"><div class="sign">Seen by the Head of Training: ______________________</div>${trainerSign()}</div></section></div>`;
+    <div class="fsign"><div class="sign">Seen by the DP: ______________________</div>${trainerSign()}</div></section></div>`;
 }
 
 

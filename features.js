@@ -143,7 +143,7 @@ function vReportWeek(d) {
     <h3>Progress of the modules</h3><table class="ft"><tr><th>Group</th><th>Module</th><th>Hours taught</th><th>Progress</th><th>Attendance</th></tr>${G.map(g => { const ar = attendanceRate(g); return `<tr><td>${esc(g.code)}</td><td>${esc(g.module)}</td><td>${doneHours(g)} / ${g.hours} h</td><td>${pct(g)} %</td><td>${ar != null ? ar + ' %' : '—'}</td></tr>`; }).join('')}</table>
     <h3>Coming assessments</h3><p>${ahead.map(({ g, x }) => `${esc(g.code)}: ${x.type}${x.format === 'Oral' ? ' (oral)' : ''} on ${esc(fmtS(x.plannedDate))}`).join(' · ') || 'None in the next three weeks.'}</p>
     <h3>Notes</h3><p>${rows.filter(({ s }) => s.reflection && s.reflection.note).map(({ g, s }) => `${esc(g.code)} S${s.n}: ${esc(s.reflection.note)}`).join('<br>') || '—'}</p>
-    <div class="fsign"><div class="sign">Seen by the Head of Training: ______________________</div>${trainerSign()}</div></section></div>`;
+    <div class="fsign"><div class="sign">Seen by the DP: ______________________</div>${trainerSign()}</div></section></div>`;
 }
 function vReportModule(g) {
   const ar = attendanceRate(g), studs = roster(g), m = g.marks || {};
@@ -154,7 +154,7 @@ function vReportModule(g) {
     <h3>Sessions</h3><table class="ft"><tr><th>Session</th><th>Date</th><th>Objective</th><th>Absent</th></tr>${g.sessions.map(s => `<tr><td>S${s.n} · ${esc(s.title)}</td><td>${s.doneDate ? esc(fmtS(s.doneDate)) : 'not taught'}</td><td>${esc(objShort(s))}</td><td>${s.doneDate ? (s.absents || []).length : '—'}</td></tr>`).join('')}</table>
     <h3>Results</h3><table class="ft"><tr><th>Assessment</th><th>Form</th><th>Average</th><th>Passed (≥ half)</th></tr>${[['CC1', 'cc1', 20], ['CC2', 'cc2', 20], ['EFM', 'efm', 40]].map(([t, k, max]) => { const a = g.assessments.find(x => x.type === t) || {}; const v = avg(k); return `<tr><td>${t}</td><td>${a.format === 'Oral' ? 'oral' : 'written'}</td><td>${v != null ? v.toFixed(2) + ' / ' + max : '—'}</td><td>${pass(k, max)}</td></tr>`; }).join('')}</table>
     <h3>Notes and recommendations</h3><p>${esc(g.reportNote || '') || 'Strengths: speaking in pairs and teams, cooperative work and games. To strengthen: grammar accuracy and writing. Recommendation: keep working on professional communication in the trainees’ field.'}</p>
-    <div class="fsign"><div class="sign">Seen by the Head of Training: ______________________</div>${trainerSign()}</div></section></div>`;
+    <div class="fsign"><div class="sign">Seen by the DP: ______________________</div>${trainerSign()}</div></section></div>`;
 }
 function docHead(title, sub, g) { const e = g ? etabOf(g) : curEtab(); return `${letterHead(title, [e.dr ? 'Direction Régionale ' + e.dr : '', e.name].filter(Boolean).join(' · '))}${sub ? `<p class="dsub">${esc(sub)} · Training year ${esc(DATA.year || '')} · Trainer: ${esc(DATA.trainer.nom || '')}</p>` : ''}`; }
 
