@@ -1,7 +1,7 @@
 /* OFPPT Hub v2.9 — homework quizzes (made in the app from the session bank, or written by Claude with listening + writing),
    trainees' results, sign-in with full name + date of birth, class QR code poster. */
 'use strict';
-const TM = t => t === 'write' || t === 'speak'; // parts marked by the teacher (writing, speaking)
+const TM = t => t === 'write' || t === 'speak'; // parts marked by the trainer (writing, speaking)
 const ansHtml = a => !a ? '' : typeof a === 'string' ? esc(a) : a.audioId ? `🎤 <a href="https://drive.google.com/file/d/${esc(a.audioId)}/view" target="_blank" rel="noopener">Listen to the recording</a>${a.transcript ? ` · <i>“${esc(a.transcript)}”</i>` : ''}` : a.photoId ? `📷 <a href="https://drive.google.com/file/d/${esc(a.photoId)}/view" target="_blank" rel="noopener">See the photo</a>` : '';
 const HWK = { vocab: 'Vocabulary', grammar: 'Grammar', functions: 'Functions', reading: 'Reading', listening: 'Listening', writing: 'Writing', speaking: 'Speaking' };
 const dobOf = s => { const m = String(s.cef || s.id || '').match(/^(\d{4})(\d{2})(\d{2})/); if (!m) return ''; const y = +m[1], mo = +m[2], d = +m[3]; return y > 1950 && y < 2020 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? `${m[1]}-${m[2]}-${m[3]}` : ''; };

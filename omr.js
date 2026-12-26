@@ -84,7 +84,7 @@ const OMR = (() => {
     p.push(`<circle cx="90" cy="71.6" r="2.3" fill="#000"/>` + txt(94, 72.6, 'Correct', { s: 2.9, w: 700, c: '#0A7A3A' }));
     p.push(bubble({ x: 110, y: 71.6, r: 2.3, l: '✓' }) + bubble({ x: 116.5, y: 71.6, r: 2.3, l: '✗' }) + `<circle cx="123" cy="71.6" r="2.3" fill="none" stroke="#1d2a3a" stroke-width=".35"/><path d="M123 69.3 a2.3 2.3 0 0 0 0 4.6z" fill="#000"/>` + txt(127, 72.6, 'Not read', { s: 2.9, w: 700, c: '#C0392B' }));
     const hasTF = g.qs.some(q => q.b[0].l === 'T');
-    p.push(txt(88, 77, `Blue or black pen · one answer per question${hasTF ? ' · T = True, F = False, DS = Doesn’t say' : ' · to change, cross out and tell the teacher'}`, { s: 2.4, c: '#334' }));
+    p.push(txt(88, 77, `Blue or black pen · one answer per question${hasTF ? ' · T = True, F = False, DS = Doesn’t say' : ' · to change, cross out and tell the trainer'}`, { s: 2.4, c: '#334' }));
     // sections and questions
     for (const s of g.secs) p.push(txt(s.x + 1, s.y + 4.6, SKILL_NAME[s.k].toUpperCase() + (s.cont ? ' ›' : ''), { s: 3.4, w: 800, c: T, ls: .2 }) + txt(s.x + 1 + (SKILL_NAME[s.k].length + (s.cont ? 1.2 : 0)) * 2.85 + 2.5, s.y + 4.6, `${s.from}–${s.to}`, { s: 2.6, w: 600, c: G }) + `<rect x="${s.x}" y="${s.y + 5.8}" width="${s.w}" height=".35" fill="${T}"/>`);
     for (const q of g.qs) {
@@ -101,7 +101,7 @@ const OMR = (() => {
     // writing
     if (g.wr) {
       p.push(`<rect x="19" y="${g.wr.y}" width="172" height="${g.wr.h}" rx="2.4" fill="none" stroke="${T}" stroke-width=".5"/>`);
-      p.push(txt(23, g.wr.y + 5.6, 'WRITING · TEACHER ONLY', { s: 3.3, w: 800, c: T, ls: .2 }) + txt(23, g.wr.y + 10.6, `Fill one number, and ½ if needed (max ${plan.writing})`, { s: 2.4, c: G }));
+      p.push(txt(23, g.wr.y + 5.6, 'WRITING · TRAINER ONLY', { s: 3.3, w: 800, c: T, ls: .2 }) + txt(23, g.wr.y + 10.6, `Fill one number, and ½ if needed (max ${plan.writing})`, { s: 2.4, c: G }));
       const wv = res ? res.w : null;
       g.wr.b.forEach(b => p.push(bubble(b, wv != null && ((b.half && wv % 1) || (!b.half && b.v === Math.floor(wv))) ? { fill: '#0A7A3A', stroke: '#0A7A3A', tc: '#fff' } : { tc: INK })));
     }

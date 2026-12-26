@@ -106,7 +106,7 @@ function apprAuto(g, s) {
 }
 function vAppr(g) {
   const A = g.appr || {};
-  return `${back('#/group/' + g.id, g.code)}${head(`${esc(g.code)} · for the marks sheet and the teacher's folder`, 'Trainer comments')}
+  return `${back('#/group/' + g.id, g.code)}${head(`${esc(g.code)} · for the marks sheet and the trainer's folder`, 'Trainer comments')}
   <div class="actions"><button class="primary" data-act="apprsave" data-g="${esc(g.id)}">${ic('check')} Save all</button><button data-act="apprgen" data-g="${esc(g.id)}">${ic('sparkles')} Write them again from the data</button><button data-act="ask" data-g="${esc(g.id)}" data-t="${esc(`${g.code}: improve the French appréciations of the trainees (personal, precise, 1–2 sentences each)`)}">${ic('send')} Improve by Claude</button><a class="btn" href="#/cards/${g.id}">${ic('printer')} Report cards</a></div>
   ${card('', `<div class="apprl">${roster(g).map((s, i) => `<div class="appr"><div><b>${i + 1}. ${esc(s.name)}</b><span class="sub"> · ${(() => { const m = marks20(g, s.id); return m.length ? 'moy. ' + avg(m).toFixed(1) : 'no mark'; })()} · ${absCount(g, s.id)} abs.</span></div><textarea data-appr="${esc(s.id)}" rows="2">${esc(A[s.id] || apprAuto(g, s))}</textarea></div>`).join('')}</div>`)}`;
 }
@@ -154,7 +154,7 @@ function vInspection() {
   return `<div class="noprint">${back('#/admin', 'Admin')}${head('One signed document', 'Inspection pack')}<div class="actions">${NATIVE ? '' : `<button class="primary" onclick="window.print()">${ic('printer')} Print / PDF</button>`}<button data-act="ask" data-t="Make the PDF of the inspection pack from the app">${ic('pdf')} PDF from Claude</button></div></div>
   <div class="doc"><section class="page">${docHead('INSPECTION PACK', 'English', G[0])}
     <table class="ft hd"><tr><td><b>Trainer:</b> ${esc(DATA.trainer.nom || '')}</td><td><b>Subject:</b> English</td><td><b>Date:</b> ${esc(fmtS(today()))}</td><td><b>Groups:</b> ${G.map(g => esc(g.code)).join(', ')}</td></tr></table>
-    <h3>Contents</h3><ol>${G.map(g => `<li>${esc(g.code)} — progress, attendance, assessments</li>`).join('')}<li>Teacher's folder and lesson plans</li></ol>
+    <h3>Contents</h3><ol>${G.map(g => `<li>${esc(g.code)} — progress, attendance, assessments</li>`).join('')}<li>Trainer's folder and lesson plans</li></ol>
     <div class="fsign"><div class="sign">Seen by the Head of Training: ______________________</div>${trainerSign()}</div></section>
   ${G.map(g => `<section class="page">${docHead(`PROGRESS · ${g.code}`, `${g.module} · ${g.filiere}`, g)}
     <table class="ft"><tr><th>Session</th><th>Date</th><th>Hours</th><th>Theme</th><th>Objective</th><th>Taught</th></tr>${g.sessions.map(s => `<tr><td>S${s.n}</td><td>${esc(fmtS(s.doneDate || s.plannedDate) || '')}</td><td>${s.doneHours ?? s.hours} h</td><td>${esc(s.title)}</td><td>${esc(objShort(s))}</td><td>${s.doneDate ? 'Yes' : '—'}</td></tr>`).join('')}</table>

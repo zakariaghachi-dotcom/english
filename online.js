@@ -4,7 +4,7 @@ const WGRID = [['Task', 3, 'Answers the question, covers the points asked, right
 const WKEYS = ['task', 'org', 'voc', 'gram'];
 const gridPts = pts => { const f = (+pts || 10) / 10; return WGRID.map(([l, p, d]) => [l, Math.round(p * f * 2) / 2, d]); };
 function gridHtml(pts, cls) {
-  return `<table class="wgrid ${cls || ''}"><tr><th>How your writing is marked</th><th>Points</th><th>What the teacher checks</th></tr>${gridPts(pts).map(([l, p, d]) => `<tr><td><b>${l}</b></td><td>${fmtPts(p)}</td><td>${d}</td></tr>`).join('')}<tr><td colspan="3" class="wnote">Too short (below the minimum number of words): the Task mark is limited. Off topic: Task = 0. Half points are possible. Total /${fmtPts(pts)}.</td></tr></table>`;
+  return `<table class="wgrid ${cls || ''}"><tr><th>How your writing is marked</th><th>Points</th><th>What the trainer checks</th></tr>${gridPts(pts).map(([l, p, d]) => `<tr><td><b>${l}</b></td><td>${fmtPts(p)}</td><td>${d}</td></tr>`).join('')}<tr><td colspan="3" class="wnote">Too short (below the minimum number of words): the Task mark is limited. Off topic: Task = 0. Half points are possible. Total /${fmtPts(pts)}.</td></tr></table>`;
 }
 function makePack(a) {
   const plan = a.paper.plan, pack = { n: OMR.nQ(plan), pts: plan.pts, reading: a.reading ? { title: a.reading.title, text: a.reading.text } : null, writing: plan.writing ? { task: a.writingTask || '', pts: plan.writing, min: a.type === 'EFM' ? 80 : 50 } : null };

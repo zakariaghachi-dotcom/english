@@ -3,10 +3,10 @@
  * - v12: listening audio made automatically with Gemini text-to-speech (free API key kept in Script Properties), public speaking marks
  * - v11: arrival date (students[].joined), removed trainees, sign-in prefers current group, lessons hidden during an open online test, leave time, otreset, version B fix
  * - v10: online tests (CC/EFM): code, timer, autosave, server scoring, instant feedback, live monitor, close + marks
- * - v9: speaking homework (recording → inbox kind hwaudio), catch-up and mock-test results, my mistakes, DP read-only page (action dp), class WhatsApp link + teacher's WhatsApp username
+ * - v9: speaking homework (recording → inbox kind hwaudio), catch-up and mock-test results, my mistakes, DP read-only page (action dp), class WhatsApp link + trainer's WhatsApp username
  * - v8: archived groups (end of module): trainee page read only until archiveUntil, then closed
  * - v7: trainees add their own WhatsApp number on their page
- * - v6: live quiz on the trainees' phones, questions to the teacher, session feedback, flashcard progress, homework photos,
+ * - v6: live quiz on the trainees' phones, questions to the trainer, session feedback, flashcard progress, homework photos,
  *       lesson edits saved from the app, backups list + restore, profile photo, read-only course links for colleagues
  * - v5: trainee sign-in with full name + date of birth, homework quizzes scored here
  * - v4: trainee page — a trainee with a personal code sees only their own data (no private key needed for that one request)
@@ -247,7 +247,7 @@ function hwScore_(hw, ans) {
     else if (it.t === 'type') { max++; const v = norm_(a), ok = (it.a || []).some(x => norm_(x) === v && v); if (ok) score++; marks.push(ok ? 1 : 0); }
     else if (it.t === 'listen') { const r = (it.qs || []).map((x, j) => (a || [])[j] !== undefined && +(a || [])[j] === x.c ? 1 : 0); max += r.length; score += r.reduce((x, y) => x + y, 0); marks.push(r); }
     else if (it.t === 'slip') { const r = (it.fields || []).map((f, j) => { const v = slipN_((a || [])[j]), vs = v.replace(/ /g, ''); return v && (f.a || []).some(x => { const w = slipN_(x); return w && (v === w || (vs.length > 3 && vs === w.replace(/ /g, '')) || w.split(' ').every(t => (' ' + v + ' ').indexOf(' ' + t + ' ') >= 0) || v.indexOf(w) >= 0 || (w.length > 5 && w.indexOf(v) >= 0 && v.length >= w.length * 0.6)); }) ? 1 : 0; }); max += r.length; score += r.reduce((x, y) => x + y, 0); marks.push(r); }
-    else marks.push(null); // writing and speaking: marked by the teacher
+    else marks.push(null); // writing and speaking: marked by the trainer
   });
   return { score: score, max: max, marks: marks };
 }
@@ -331,7 +331,7 @@ function etabName_(data, g) { const e = (data.etabs || []).filter(x => x.id === 
 const CACHE_ = () => CacheService.getScriptCache();
 function token_() { return Utilities.getUuid().replace(/-/g, '').slice(0, 20); }
 function tokOf_(t) { const v = t && CACHE_().get('tok:' + t); return v ? JSON.parse(v) : null; }
-/* live quiz: the teacher's app sets the state; phones poll it (cache only, hub.json is not touched) */
+/* live quiz: the trainer's app sets the state; phones poll it (cache only, hub.json is not touched) */
 function liveSet_(b) {
   const c = CACHE_(), g = String(b.g || '');
   if (b.roster) c.put('roster:' + g, JSON.stringify(b.roster), 21600);
@@ -478,7 +478,7 @@ function otTrainee_(b) {
   if (b.action === 'otsubmit' || late) { otFinish_(a, at); at.secs = Math.round((at.done - at.start) / 1000); otPut_(tk.g, tk.t, tk.sid, at); return { ok: true, done: true, late: late }; }
   otPut_(tk.g, tk.t, tk.sid, at); return { ok: true, ends: otEnds_(at, a), now: Date.now() };
 }
-/* result for the trainee: score now; corrections only when the teacher allows (now, or after closing) */
+/* result for the trainee: score now; corrections only when the trainer allows (now, or after closing) */
 function otResult_(p) {
   const data = read_(), who = identify_(data, p); if (who.error) return who;
   const g = who.g, s = who.s, a = (g.assessments || []).filter(x => x.type === p.type)[0]; if (!a || !a.online) return { error: 'notest' };

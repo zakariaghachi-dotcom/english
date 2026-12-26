@@ -172,7 +172,7 @@ function installCard() {
 function login() {
   const api = LS.get('st.api');
   const head = `<div class="logo"><img src="icons/ofppt.png" alt="OFPPT"><div><h1 style="margin:0">My English class</h1><div class="sub">Lessons · homework · marks</div></div></div>`;
-  if (!api) return `<div class="login card center">${head}<p>Scan the <b>QR code</b> in your classroom, or open the link your teacher shared on WhatsApp.</p></div>`;
+  if (!api) return `<div class="login card center">${head}<p>Scan the <b>QR code</b> in your classroom, or open the link your trainer shared on WhatsApp.</p></div>`;
   const y0 = new Date().getFullYear() - 14, M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], pre = LS.get('st.last', {});
   return `<div class="login card">${head}<form id="cf">
     <label class="l" for="fname">Your full name</label><input class="plain" id="fname" autocomplete="name" placeholder="e.g. Imane Abdi" value="${esc(pre.name || '')}" required>
@@ -200,16 +200,16 @@ function todoList() {
   const out = [], next = D.sessions.find(s => !s.done), last = D.sessions.filter(s => s.done).slice(-1)[0];
   for (const s of D.sessions.filter(x => x.hw && x.hw.open && !x.hwSub)) { const late = s.hw.due && today() > s.hw.due; out.push([late ? 'o' : '', 'clip', `Homework S${s.n}`, late ? 'Late — do it now' : s.hw.due ? 'Before ' + fmt(s.hw.due) : 'To do', `data-hw="${s.n}"`]); }
   for (const s of D.sessions.filter(x => x.prepPack && !x.done && !x.prepSub && x.prepPack.open !== false)) out.unshift(['o', 'book', `Prep pack S${s.n}: before the session`, `${(s.prepPack.words || []).length ? s.prepPack.words.length + ' words · ' : ''}${s.prepPack.video ? 'a video · ' : ''}${(s.prepPack.items || []).length} question${(s.prepPack.items || []).length > 1 ? 's' : ''} · ${fmt(s.date)}`, `data-hw="${s.n}" data-src="prep"`]);
-  for (const s of D.sessions.filter(x => x.check && x.check.open && !x.checkSub)) out.unshift(['o', 'target', `S${s.n}: today's objective check`, 'At the end of the session, when your teacher says so', `data-hw="${s.n}" data-src="check"`]);
+  for (const s of D.sessions.filter(x => x.check && x.check.open && !x.checkSub)) out.unshift(['o', 'target', `S${s.n}: today's objective check`, 'At the end of the session, when your trainer says so', `data-hw="${s.n}" data-src="check"`]);
   if (last && !(D.fbDone || []).includes(last.n) && !LS.get('st.fb.' + D.group.id + '.' + last.n)) out.push(['', 'smile', `S${last.n}: how was the lesson?`, 'One minute · anonymous', `data-lesson="${last.n}"`]);
   const t = D.tests.find(x => !x.mark && x.date && x.date >= today()); if (t && t.topic) out.push(['o', 'target', `${t.type} oral: prepare your topic`, `${t.topic.t} · ${fmt(t.date)}`, 'data-tab="me"']);
   const due = D.sessions.some(s => s.done) ? dueCards().length : 0; if (due) out.push(['', 'cards', `${due} words to revise`, 'Flashcards · 3 minutes', 'data-pm="cards" data-tab="practice"']);
   for (const s of D.sessions.filter(x => x.done && x.absent && !(D.catchup || []).includes(x.n) && (x.summary || x.recap))) out.push(['o', 'redo', `Catch up S${s.n}: you were absent`, `${s.title} · 10 minutes`, `data-catch="${s.n}"`]);
-  if (D.group.waLink && !LS.get('st.wajoin.' + D.group.id)) out.push(['', 'wa', 'Join the class WhatsApp group', 'Messages from your teacher and the class', 'data-wajoin']);
+  if (D.group.waLink && !LS.get('st.wajoin.' + D.group.id)) out.push(['', 'wa', 'Join the class WhatsApp group', 'Messages from your trainer and the class', 'data-wajoin']);
   { const t = (D.tests || []).find(x => x.speakGrid && !x.mark); if (t) { const steps = projSteps((t.after || 14) - 1), i = Math.min(D.sessions.filter(s => s.done).length, steps.length - 1); out.push(['o', 'mic', 'My presentation: ' + steps[i], t.topic ? 'Topic: ' + t.topic.t : 'Topic given in class', 'data-tab="me"']); } }
-  if (!D.trainee.tel) out.push(['', 'phone', 'Add your WhatsApp number', 'For class messages from your teacher', 'data-tab="me"']);
+  if (!D.trainee.tel) out.push(['', 'phone', 'Add your WhatsApp number', 'For class messages from your trainer', 'data-tab="me"']);
   if (next && next.online && next.teams && next.date >= today() && next.date <= new Date(Date.now() + 864e5 + 36e5).toISOString().slice(0, 10)) out.unshift(['o', 'video', `${next.date === today() ? 'Today' : 'Tomorrow'}: online class on Teams`, 'Join with your full name · tap to open', `data-teams="${esc(next.teams)}"`]);
-  if (next && next.date === today()) out.push(['o', 'bolt', 'Live quiz in class', 'Tap when your teacher says so', 'data-live']);
+  if (next && next.date === today()) out.push(['o', 'bolt', 'Live quiz in class', 'Tap when your trainer says so', 'data-live']);
   return out;
 }
 function vHome() {
@@ -238,11 +238,11 @@ function vMe() {
   ${myMarks()}
   <h2>My tests</h2><div class="card">${tests || '<p class="sub">No test yet.</p>'}</div>
   ${D.badges.length ? `<h2>My badges</h2><div class="card">${D.badges.map(b => `<span class="badge ok" style="margin:3px">${si('star', 'ico')} ${esc(BADGE[b] || b)}</span>`).join('')}</div>` : ''}
-  <h2>My WhatsApp number</h2><div class="card"><form id="telf"><p class="sub" style="margin-top:0">${D.trainee.tel ? 'Saved: <b>' + esc(D.trainee.tel) + '</b>. You can change it.' : 'Add your number so your teacher can send you class messages (homework, tests, absences). Only your teacher sees it.'}</p><input class="plain" id="telin" type="tel" inputmode="tel" placeholder="06 12 34 56 78" value="${esc(D.trainee.tel || '')}"><button class="primary" style="width:100%;margin-top:8px">${D.trainee.tel ? 'Update my number' : 'Save my number'}</button></form></div>
-  ${D.teacherWa ? `<h2>My teacher on WhatsApp</h2><div class="card"><p class="sub" style="margin-top:0">Write to your teacher with the WhatsApp username <b>${esc(D.teacherWa)}</b> (no phone number needed).</p><a class="btn primary" style="display:flex;justify-content:center;gap:8px;align-items:center" href="${esc(waUrl())}" target="_blank" rel="noopener">${si('wa')} Message ${esc(D.teacherWa)}</a>${D.group.waLink ? `<a class="btn" style="display:flex;justify-content:center;gap:8px;align-items:center;margin-top:8px" href="${esc(D.group.waLink)}" target="_blank" rel="noopener" data-wajoin>${si('wa')} Class WhatsApp group</a>` : ''}</div>` : ''}
+  <h2>My WhatsApp number</h2><div class="card"><form id="telf"><p class="sub" style="margin-top:0">${D.trainee.tel ? 'Saved: <b>' + esc(D.trainee.tel) + '</b>. You can change it.' : 'Add your number so your trainer can send you class messages (homework, tests, absences). Only your trainer sees it.'}</p><input class="plain" id="telin" type="tel" inputmode="tel" placeholder="06 12 34 56 78" value="${esc(D.trainee.tel || '')}"><button class="primary" style="width:100%;margin-top:8px">${D.trainee.tel ? 'Update my number' : 'Save my number'}</button></form></div>
+  ${D.teacherWa ? `<h2>My trainer on WhatsApp</h2><div class="card"><p class="sub" style="margin-top:0">Write to your trainer with the WhatsApp username <b>${esc(D.teacherWa)}</b> (no phone number needed).</p><a class="btn primary" style="display:flex;justify-content:center;gap:8px;align-items:center" href="${esc(waUrl())}" target="_blank" rel="noopener">${si('wa')} Message ${esc(D.teacherWa)}</a>${D.group.waLink ? `<a class="btn" style="display:flex;justify-content:center;gap:8px;align-items:center;margin-top:8px" href="${esc(D.group.waLink)}" target="_blank" rel="noopener" data-wajoin>${si('wa')} Class WhatsApp group</a>` : ''}</div>` : ''}
   ${talkCard()}${rulesCard()}
   ${myTalks()}
-  <h2>Ask my teacher</h2><div class="card"><form id="askf"><textarea id="askt" placeholder="Your question about the lessons, homework or tests…" style="min-height:90px"></textarea><button class="primary" style="width:100%;margin-top:8px">Send my question</button></form>
+  <h2>Ask my trainer</h2><div class="card"><form id="askf"><textarea id="askt" placeholder="Your question about the lessons, homework or tests…" style="min-height:90px"></textarea><button class="primary" style="width:100%;margin-top:8px">Send my question</button></form>
     ${(D.questions || []).slice().reverse().map(q => `<div class="qa"><div><b>Me:</b> ${esc(q.text)}</div><div class="a">${q.answer ? '<b>Teacher:</b> ' + esc(q.answer) : '<span class="sub">Waiting for an answer…</span>'}</div></div>`).join('')}</div>
   ${(D.faq || []).length ? `<h2>Questions from the class</h2><div class="card">${D.faq.map(q => `<div class="qa"><div><b>Q:</b> ${esc(q.text)}</div><div class="a"><b>A:</b> ${esc(q.answer)}</div></div>`).join('')}</div>` : ''}
   <p class="sub center">Updated ${D.updated ? new Date(D.updated).toLocaleString('en-GB') : ''} · <a href="#" id="out">Log out</a></p>`;
@@ -266,12 +266,12 @@ const FACES = [['😣', 'Very hard'], ['🙁', 'Hard'], ['😐', 'OK'], ['🙂',
 const HARD = [['Words', 'book'], ['Grammar', 'quiz'], ['Reading', 'book'], ['Listening', 'mic'], ['Speaking', 'mic'], ['Writing', 'clip'], ['Nothing', 'star']];
 function reactCard(s) {
   if (!s.done) return '';
-  if (rated(s.n)) return `<div class="card react done"><span style="font-size:28px">💬</span><div><b>Thanks for your feedback!</b><div class="sub">Your teacher sees the answers of the class, without names.</div></div></div>`;
+  if (rated(s.n)) return `<div class="card react done"><span style="font-size:28px">💬</span><div><b>Thanks for your feedback!</b><div class="sub">Your trainer sees the answers of the class, without names.</div></div></div>`;
   const f = fb.n === s.n ? fb : (fb = { n: s.n });
   return `<div class="card react"><div class="sub">One minute · anonymous</div><h3>How was this lesson?</h3>
     <div class="faces">${FACES.map(([e, l], i) => `<button class="${f.c === i + 1 ? 'sel' : ''}" data-fbc="${i + 1}"><span>${e}</span><small>${l}</small></button>`).join('')}</div>
     ${f.c ? `<p class="lbl">What was the hardest part?</p><div class="chips">${HARD.map(([h, i]) => `<button data-fbh="${h}" class="${f.h === h ? 'sel' : ''}">${h}</button>`).join('')}</div>
-    <p class="lbl">Anything to tell your teacher? <span class="sub">(optional)</span></p><textarea id="fbt" placeholder="e.g. More examples of the passive, please" style="min-height:70px">${esc(f.t || '')}</textarea>
+    <p class="lbl">Anything to tell your trainer? <span class="sub">(optional)</span></p><textarea id="fbt" placeholder="e.g. More examples of the passive, please" style="min-height:70px">${esc(f.t || '')}</textarea>
     <button class="primary" data-fbsend="${s.n}" style="width:100%;margin-top:10px;padding:13px">Send my feedback</button>` : '<p class="sub" style="margin:8px 0 0">Tap a face.</p>'}</div>`;
 }
 function vLesson(s) {
@@ -340,7 +340,7 @@ const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000
 function hwState(s) { if (s.hwSub) return ['ok', `Done · ${s.hwSub.score}/${s.hwSub.max}`]; if (!s.hw.open) return ['', 'Closed']; if (s.hw.due && today() > s.hw.due) return ['bad', 'Late · do it now']; return ['warn', s.hw.due ? `To do · by ${fmt(s.hw.due)}` : 'To do']; }
 function vHomework() {
   const list = D.sessions.filter(s => s.hw).slice().reverse(), preps = D.sessions.filter(s => s.prepPack && (!s.done || s.prepSub));
-  return `<h1>Homework</h1><p class="sub">Prep packs come before a session (words, a short sheet, sometimes a video, a few questions). Homework comes after. One try — your teacher sees your result.</p>
+  return `<h1>Homework</h1><p class="sub">Prep packs come before a session (words, a short sheet, sometimes a video, a few questions). Homework comes after. One try — your trainer sees your result.</p>
   ${preps.map(s => `<div class="card hwrow"><span class="t"><div class="sub">S${s.n} · prep pack · before ${esc(fmt(s.date))}</div><b>${esc(s.prepPack.title || s.title)}</b><div><span class="badge ${s.prepSub ? 'ok' : 'warn'}">${s.prepSub ? `Done · ${s.prepSub.score}/${s.prepSub.max}` : 'To do'}</span></div></span><button class="${s.prepSub ? '' : 'primary'}" data-hw="${s.n}" data-src="prep">${s.prepSub ? 'See' : 'Start'}</button></div>`).join('')}
   ${list.map(s => { const [c, l] = hwState(s); return `<div class="card hwrow"><span class="t"><div class="sub">S${s.n}</div><b>${esc(s.hw.title || s.title)}</b><div><span class="badge ${c}">${esc(l)}</span></div></span>${s.hwSub ? `<button data-hw="${s.n}">See</button>` : s.hw.open ? `<button class="primary" data-hw="${s.n}">Start</button>` : ''}</div>`; }).join('') || '<div class="card sub">Homework appears here after each session.</div>'}`;
 }
@@ -354,7 +354,7 @@ function prepIntro(p) {
   return `${p.video && p.video.url ? `<div class="card"><b>1 · Watch</b>${videoBox(p.video)}</div>` : ''}
   ${(p.words || []).length ? `<div class="card"><b>${p.video && p.video.url ? '2' : '1'} · Learn the words</b><p class="sub">Tap a word to hear it. Tap “FR” to check the meaning.</p><div class="pwords">${p.words.map(w => `<div class="pw"><button class="plain" data-sayw="${esc(w.w)}">🔊 <b>${esc(w.w)}</b></button><span class="fr" data-flip>FR<span>${esc(w.fr || '')}</span></span>${w.ex ? `<div class="sub">${esc(w.ex)}</div>` : ''}</div>`).join('')}</div></div>` : ''}
   ${p.sheet ? `<div class="card"><b>${esc(p.sheet.title || 'Short sheet')}</b>${p.sheet.rule ? `<p>${esc(p.sheet.rule)}</p>` : ''}${(p.sheet.examples || []).length ? `<ul>${p.sheet.examples.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>` : ''}
-  <p class="sub">Then answer the questions below. Your teacher starts the next session from your answers.</p>`;
+  <p class="sub">Then answer the questions below. Your trainer starts the next session from your answers.</p>`;
 }
 function vDoHw(s) {
   const src = view.src || 'hw', [hk, sk] = HK[src], hw = s[hk], sub = s[sk], done = !!sub, key = `st.${src}.${D.group.id}.${s.n}`, A = done ? (sub.ans || []) : (view.ans = view.ans || LS.get(key, []));
@@ -370,20 +370,20 @@ function vDoHw(s) {
       ${(it.qs || []).map((x, j) => `<div style="margin-top:8px"><b>${esc(x.q)}</b>${opts(x.q, x.o, x.c, i, j, (a || [])[j])}</div>`).join('')}</div>`;
     if (it.t === 'speak') return `<div class="item">${head}<div class="q">${esc(it.prompt)}</div><div class="sub">Speak for ${it.sec ? 'up to ' + it.sec + ' seconds' : 'about one minute'}${it.pts ? ` · ${it.pts} points` : ''}</div>
       ${done ? `<div class="badge ok">🎤 Recording sent</div>` : REC && REC.i === i ? `<button class="primary rec" data-stoprec style="width:100%;margin-top:8px">⏹ Stop · recording…</button>` : a && typeof a === 'object' && a.audio ? `<div class="badge ok">🎤 Recording ready · ${a.sec || 0} s</div>${a.url ? `<audio controls src="${a.url}" style="width:100%;margin-top:6px"></audio>` : ''}<button data-recsp="${i}" style="margin-top:6px">${si('redo', 'ico sm')} Record again</button>` : `<button class="primary" data-recsp="${i}" style="width:100%;margin-top:8px">${si('mic', 'ico sm')} Record my answer</button><div class="sub">Find a quiet place. Speak clearly; you can listen and record again before sending.</div>`}
-      ${done ? `<div class="why">${res.wMark != null ? `<span class="badge ok">Teacher's mark: ${res.wMark}/${res.wMax || it.pts || ''}</span> ${esc(res.wNote || '')}` : 'Your teacher will listen and mark it.'}</div>` : ''}</div>`;
+      ${done ? `<div class="why">${res.wMark != null ? `<span class="badge ok">Trainer's mark: ${res.wMark}/${res.wMax || it.pts || ''}</span> ${esc(res.wNote || '')}` : 'Your trainer will listen and mark it.'}</div>` : ''}</div>`;
     if (it.t === 'write') return `<div class="item">${head}<div class="q">${esc(it.prompt)}</div><div class="sub">At least ${it.min || 40} words${it.pts ? ` · ${it.pts} points` : ''}</div>${a && typeof a === 'object' ? `<div class="badge ok">📷 Photo of my writing ${done ? 'sent' : 'ready'}</div>${done ? '' : ` <button data-unphoto="${i}">Remove</button>`}` : `<textarea data-write="${i}" ${done ? 'disabled' : ''}>${esc(a || '')}</textarea><div class="sub" id="wc${i}">${words(a)} words</div>${done ? '' : `<label class="btn" style="display:inline-block;margin-top:6px">📷 Or send a photo of my writing<input type="file" accept="image/*" capture="environment" data-photo="${i}" hidden></label>`}`}
-      ${done ? `<div class="why">${res.wMark != null ? `<span class="badge ok">Teacher's mark: ${res.wMark}/${res.wMax || it.pts || ''}</span> ${esc(res.wNote || '')}` : 'Your teacher will mark your writing.'}</div>` : ''}</div>`;
+      ${done ? `<div class="why">${res.wMark != null ? `<span class="badge ok">Trainer's mark: ${res.wMark}/${res.wMax || it.pts || ''}</span> ${esc(res.wNote || '')}` : 'Your trainer will mark your writing.'}</div>` : ''}</div>`;
     if (it.t === 'slip') return `<div class="item">${head}<div class="q">${esc(it.q || 'Listen and complete the message slip.')}</div><div class="listen">${it.audio ? `<audio controls preload="none" src="https://drive.google.com/uc?export=download&id=${esc(it.audio)}" style="width:100%"></audio>` : `<button data-say="${i}">▶ Listen</button><button data-say="${i}" data-slow>▶ Slowly</button>`}</div>
       <div class="slipf">${(it.fields || []).map((f, j) => `<label><span>${esc(f.l)}</span><input class="plain" data-slip="${i}" data-f="${j}" value="${esc((a || [])[j] || '')}" ${done ? 'disabled' : ''} autocomplete="off"></label>${done ? `<div class="why"><span class="badge ${(mark(i) || [])[j] ? 'ok' : 'bad'}">${(mark(i) || [])[j] ? 'Right' : 'Answer: ' + esc((f.a || [])[0] || '')}</span></div>` : ''}`).join('')}</div>${done && it.text ? `<details><summary class="sub">Show the text</summary><p>${esc(it.text)}</p></details>` : ''}</div>`;
     return ''; }).join('');
   const intro = src === 'prep' ? prepIntro(hw) : src === 'check' ? `<div class="card objc"><div class="sub">Today's objective</div><b>${esc(hw.objective || s.objective || '')}</b>${hw.pass ? `<div class="sub">Reached with at least ${hw.pass.min} / ${hw.pass.of} correct.</div>` : ''}</div>` : '';
   const label = src === 'prep' ? 'Prep pack · before the session' : src === 'check' ? 'Objective check · end of the session' : 'Homework';
   return `${backBar()}<div class="sub">S${s.n} · ${label}${hw.due ? ` · by ${esc(fmt(hw.due))}` : ''}</div><h1>${esc(hw.title || s.title)}</h1>${intro}
-  ${done ? `<div class="card center"><div class="sub">Your score${res.late ? ' (late)' : ''}</div><div style="font-size:44px;font-weight:800;color:var(--teal)">${res.score}/${res.max}</div>${src === 'check' ? `<div class="badge ${res.pass ? 'ok' : 'warn'}">${res.pass ? 'Objective reached ✓' : 'Not yet — you get a short catch-up with the next prep pack'}</div>` : ''}${res.wMax ? `<div class="sub">+ teacher's part ${res.wMark != null ? res.wMark : '…'}/${res.wMax}</div>` : ''}</div>` : ''}
+  ${done ? `<div class="card center"><div class="sub">Your score${res.late ? ' (late)' : ''}</div><div style="font-size:44px;font-weight:800;color:var(--teal)">${res.score}/${res.max}</div>${src === 'check' ? `<div class="badge ${res.pass ? 'ok' : 'warn'}">${res.pass ? 'Objective reached ✓' : 'Not yet — you get a short catch-up with the next prep pack'}</div>` : ''}${res.wMax ? `<div class="sub">+ trainer's part ${res.wMark != null ? res.wMark : '…'}/${res.wMax}</div>` : ''}</div>` : ''}
   <div class="card">${items}</div>
   ${done ? '' : `<div class="sticky"><button class="primary" data-submit="${s.n}" style="width:100%;padding:14px" ${busy ? 'disabled' : ''}>${busy ? 'Sending…' : src === 'prep' ? 'Send my prep check' : src === 'check' ? 'Send my answers' : 'Send my homework'}</button></div>`}`;
 }
-/* ---------- flashcards (Leitner boxes on this phone; progress sent to the teacher once a day) ---------- */
+/* ---------- flashcards (Leitner boxes on this phone; progress sent to the trainer once a day) ---------- */
 const fcKey = () => `st.fc.${D && D.group.id}`;
 function allWords() { return D.sessions.filter(s => s.done && s.recap).flatMap(s => (s.recap.vocab || []).map(v => ({ ...v, s: s.n }))); }
 function dueCards() { const st = LS.get(fcKey(), { box: {}, next: {} }), now = Date.now(); return allWords().filter(w => !st.next[w.term] || st.next[w.term] <= now).slice(0, 12); }
@@ -432,7 +432,7 @@ function vLive() {
   const L = live || {}, s = L.state;
   const top = `<div class="sumbar"><button data-back>${si('back')} Leave</button><span class="sub" style="align-self:center">${L.score ? 'My score: ' + L.score : ''}</span></div>`;
   if (L.err) return top + `<div class="card center err">${esc(L.err)}</div>`;
-  if (!L.live || !s) return top + `<div class="card center livebox"><h2>Waiting for the teacher…</h2><p class="sub">The questions appear here. Keep this page open.</p></div>`;
+  if (!L.live || !s) return top + `<div class="card center livebox"><h2>Waiting for the trainer…</h2><p class="sub">The questions appear here. Keep this page open.</p></div>`;
   if (!s.q) return top + `<div class="card center livebox"><h2>${esc(s.msg || 'Get ready!')}</h2></div>`;
   const mine = L.mine != null ? L.mine : L.pick;
   return top + `<div class="card livebox"><div class="sub">Question ${s.i + 1}${s.n ? '/' + s.n : ''}</div><div class="q">${esc(s.q.q)}</div>
@@ -469,7 +469,7 @@ function vPractice() {
     ${quiz.ans != null ? `${q.why ? `<div class="why">${esc(q.why)}</div>` : ''}<button class="primary" data-next style="margin-top:10px;width:100%">${quiz.i + 1 < quiz.list.length ? 'Next' : 'See my score'}</button>` : ''}</div>`;
 }
 
-/* ---------- v3.2: teacher on WhatsApp, catch-up, my mistakes, practice test, speaking homework ---------- */
+/* ---------- v3.2: trainer on WhatsApp, catch-up, my mistakes, practice test, speaking homework ---------- */
 const waUrl = () => 'https://wa.me/' + String(D.teacherWa || '').replace(/^@/, '');
 const mKey = k => `st.${k}.${D.group.id}`;
 function allMistakes() {
@@ -522,7 +522,7 @@ function vCatch(s) {
   return `${backBar()}<div class="hero"><div class="sub">S${s.n} · ${esc(fmt(s.date))} · you were absent</div><h1>Catch up: ${esc(s.title)}</h1><div class="sub">${ok ? 'Done ✓ — you can still revise it.' : 'Three steps, about 10 minutes.'}</div></div>
   <div class="card"><b>1 · What we learnt</b>${(sm.objectives || []).length ? `<ul>${sm.objectives.map(o => `<li>${esc(o)}</li>`).join('')}</ul>` : s.objective ? `<p>${esc(s.objective)}</p>` : ''}<button data-sum="${s.n}">${si('book', 'ico sm')} Read the full summary</button></div>
   ${v.length ? `<div class="card"><b>2 · Key words</b> <span class="sub">tap to see the French</span><div class="voc" style="margin-top:8px">${v.map(x => `<div class="flip" data-flip><div class="vt"><b>${esc(x.term)}</b><button class="say" data-sayw="${esc(x.term)}" aria-label="Listen">${si('vol', 'ico sm')}</button></div><div class="fr">${esc(x.fr)}</div></div>`).join('')}</div></div>` : ''}
-  <div class="card"><b>3 · Check yourself</b><p class="sub">5 questions. Get 3 right and your teacher sees you caught up.</p>${(s.practice || []).length ? `<button class="primary" data-cq="${s.n}" style="width:100%">${si('quiz', 'ico sm')} Start the quiz</button>` : '<p class="sub">No questions for this session.</p>'}</div>
+  <div class="card"><b>3 · Check yourself</b><p class="sub">5 questions. Get 3 right and your trainer sees you caught up.</p>${(s.practice || []).length ? `<button class="primary" data-cq="${s.n}" style="width:100%">${si('quiz', 'ico sm')} Start the quiz</button>` : '<p class="sub">No questions for this session.</p>'}</div>
   ${s.hw && s.hw.open && !s.hwSub ? `<div class="card"><b>Homework</b><p class="sub">Don't forget the homework of this session.</p><button data-hw="${s.n}">${si('clip', 'ico sm')} Do the homework</button></div>` : ''}`;
 }
 let REC = null;
@@ -564,7 +564,7 @@ function extraClick(t, e) {
 const WGRID = [['Task', 3, 'Answers the question, covers the points asked, right type of text (email, letter, report…)'], ['Organisation', 2, 'Opening, paragraphs, linking words, closing'], ['Vocabulary', 2.5, 'Words from the module, used correctly'], ['Grammar and spelling', 2.5, 'Tenses, structures studied in class, spelling']];
 const nf = v => String(Math.round(v * 100) / 100).replace('.', ',');
 function gridHtml(pts) { const f = (+pts || 10) / 10;
-  return `<table class="wgrid"><tr><th>How your writing is marked</th><th>Points</th><th>What your teacher checks</th></tr>${WGRID.map(([l, p, d]) => `<tr><td><b>${l}</b></td><td>${nf(Math.round(p * f * 2) / 2)}</td><td>${d}</td></tr>`).join('')}<tr><td colspan="3" class="sub">Too short (below the minimum number of words): the Task mark is limited. Off topic: Task = 0. Half points are possible. Total /${nf(pts)}.</td></tr></table>`; }
+  return `<table class="wgrid"><tr><th>How your writing is marked</th><th>Points</th><th>What your trainer checks</th></tr>${WGRID.map(([l, p, d]) => `<tr><td><b>${l}</b></td><td>${nf(Math.round(p * f * 2) / 2)}</td><td>${d}</td></tr>`).join('')}<tr><td colspan="3" class="sub">Too short (below the minimum number of words): the Task mark is limited. Off topic: Task = 0. Half points are possible. Total /${nf(pts)}.</td></tr></table>`; }
 let OT = null, otT = null, otDirty = false;
 const otNow = () => Date.now() + (OT ? OT.off : 0);
 const otKey = t => `st.ot.${D.group.id}.${t}`;
@@ -575,7 +575,7 @@ function onlineCards() {
 function vOTJoin(t) { const o = (D.online || []).find(x => x.type === t) || {};
   return `${backBar()}<div class="card" style="max-width:460px;margin:0 auto"><div class="sub">${esc(D.group.code)} · ${esc(t)}</div><h1>${esc(t)} · Online test</h1><p class="sub">${o.n || ''} questions${o.writing ? ' + writing' : ''} · ${o.minutes || ''} minutes · one try</p>
   <label class="sub">Type the code on the board</label><input id="otCode" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="····">
-  <ul class="sub" style="padding-left:18px"><li>Your answers are saved as you go: if your phone switches off, come back and continue.</li><li>Stay on this page: leaving it is reported to your teacher.</li><li>The test ends by itself when the time is over.</li></ul>
+  <ul class="sub" style="padding-left:18px"><li>Your answers are saved as you go: if your phone switches off, come back and continue.</li><li>Stay on this page: leaving it is reported to your trainer.</li><li>The test ends by itself when the time is over.</li></ul>
   ${o.writing ? `<details><summary class="sub"><b>How the writing is marked</b></summary>${gridHtml(o.writing === true ? (t === 'EFM' ? 10 : 5) : o.writing)}</details>` : ''}
   <div class="err" id="otErr">${esc(err || '')}</div><button class="primary" data-otgo="${esc(t)}" style="width:100%;margin-top:10px">Start the test</button></div>`; }
 function otQuestions() { return OT.items.concat(OT.writing ? [{ no: 0, k: 'writing' }] : []); }
@@ -632,13 +632,13 @@ function vOTRes() {
   const R = r.res, pc = R.max ? R.mcq / R.max : 0, SK = { reading: 'Reading', vocab: 'Vocabulary', grammar: 'Grammar', functions: 'Useful language', listening: 'Listening' };
   return `${backBar()}<h1>${esc(t)} · your result</h1>
   <div class="card center"><div class="sub">Questions</div><div class="otscore">${nf(R.mcq)}<small>/${nf(R.max)}</small></div><div class="sub">${R.right}/${R.n} right answers</div>
-  ${r.writing ? `<div style="margin-top:8px">${r.writing.pending ? `<span class="badge warn">Writing /${nf(r.writing.pts)}: being marked by your teacher</span>` : `<span class="badge ok">Writing ${nf(r.writing.mark)}/${nf(r.writing.pts)} · total ${nf(R.mcq + r.writing.mark)}/${nf(R.max + r.writing.pts)}</span>`}</div>` : ''}
+  ${r.writing ? `<div style="margin-top:8px">${r.writing.pending ? `<span class="badge warn">Writing /${nf(r.writing.pts)}: being marked by your trainer</span>` : `<span class="badge ok">Writing ${nf(r.writing.mark)}/${nf(r.writing.pts)} · total ${nf(R.mcq + r.writing.mark)}/${nf(R.max + r.writing.pts)}</span>`}</div>` : ''}
   <p>${pc >= .8 ? 'Excellent work!' : pc >= .5 ? 'Good work.' : 'Keep practising: look at your mistakes below.'}</p></div>
   <h2>By skill</h2><div class="card">${Object.entries(R.skills).map(([k, [a, b]]) => `<div class="skrow"><span>${esc(SK[k] || k)}</span><span class="skbar"><i style="width:${Math.round(a / b * 100)}%"></i></span><b>${a}/${b}</b></div>`).join('')}</div>
   ${r.writing && r.writing.prop ? `<h2>Your writing</h2><div class="card">${WGRID.map(([l, p], i) => `<div class="skrow"><span>${l}</span><b>${nf(r.writing.prop[['task', 'org', 'voc', 'gram'][i]] ?? '')}/${nf(Math.round(p * r.writing.pts / 10 * 2) / 2)}</b></div>`).join('')}${r.writing.prop.note ? `<p>${esc(r.writing.prop.note)}</p>` : ''}${(r.writing.prop.fixes || []).length ? `<ul>${r.writing.prop.fixes.map(f => `<li>“${esc(f[0])}” → <b>${esc(f[1])}</b>${f[2] ? ` <span class="sub">(${esc(f[2])})</span>` : ''}</li>`).join('')}</ul>` : ''}</div>` : ''}
   ${r.writing ? `<details class="card"><summary><b>How the writing is marked</b></summary>${gridHtml(r.writing.pts)}</details>` : ''}
   <h2>Corrections</h2>${r.reveal ? (r.fix.length ? `<div class="card">${r.fix.map(f => `<div class="qa"><div><span class="sub">${f.no} · ${esc(SK[f.k] || f.k)}</span><br><b>${esc(f.q)}</b></div><div class="a">${f.mine == null ? '✗ no answer' : '✗ ' + esc(f.o[f.mine])} → <b>${esc(f.o[f.c])}</b>${f.why ? ` · ${esc(f.why)}` : ''}</div></div>`).join('')}<p class="sub">These questions are now in Practice › My mistakes.</p></div>` : '<div class="card">No mistakes. 🎉</div>')
-    : `<div class="card">${r.waiting ? `Your teacher shows the corrections when the test is closed. <button data-otres="${esc(t)}">Check again</button>` : 'Corrections are not shown for this test.'}</div>`}`;
+    : `<div class="card">${r.waiting ? `Your trainer shows the corrections when the test is closed. <button data-otres="${esc(t)}">Check again</button>` : 'Corrections are not shown for this test.'}</div>`}`;
 }
 document.addEventListener('toggle', e => { if (OT && e.target.dataset && 'otmap' in e.target.dataset) OT.mapOpen = e.target.open; }, true);
 document.addEventListener('visibilitychange', () => { if (!OT) return; if (document.visibilityState === 'hidden') { OT.hid = Date.now(); otSave(); } else if (OT.hid) { const sec = Math.round((Date.now() - OT.hid) / 1000); OT.hid = 0; if (sec > 5) { OT.leaves++; OT.away = (OT.away || 0) + sec; otDirty = true; otSave(); } } });
@@ -696,7 +696,7 @@ const SGRID = [['Voice: pace, volume, pauses', 4], ['Eye contact and body', 4], 
 function talkCard() {
   const t = (D.tests || []).find(x => x.speakGrid); if (!t) return '';
   const steps = projSteps((t.after || 14) - 1), done = D.sessions.filter(s => s.done).length, cur = Math.min(done, steps.length - 1);
-  return `<h2>My presentation · ${esc(t.type)} oral</h2><div class="card">${t.topic ? `<span class="badge warn">Topic n° ${t.topic.n}</span> <b>${esc(t.topic.t)}</b><ol class="sub">${t.topic.q.map(q => `<li>${esc(q)}</li>`).join('')}</ol>` : '<p class="sub">Your teacher gives you your topic in the first session.</p>'}
+  return `<h2>My presentation · ${esc(t.type)} oral</h2><div class="card">${t.topic ? `<span class="badge warn">Topic n° ${t.topic.n}</span> <b>${esc(t.topic.t)}</b><ol class="sub">${t.topic.q.map(q => `<li>${esc(q)}</li>`).join('')}</ol>` : '<p class="sub">Your trainer gives you your topic in the first session.</p>'}
   <p class="sub">You build this talk step by step in the last 30 minutes of every session (Speak up). On ${esc(fmt(t.date))} you present it: 3 minutes + 1 question, marked /20.</p>
   <ol class="steps">${steps.map((x, i) => `<li class="${i < cur ? 'done' : i === cur ? 'now' : ''}">${i === cur ? '<b>This week: </b>' : ''}${esc(x)}</li>`).join('')}</ol>
   <details><summary class="sub"><b>How your presentation is marked (/20)</b></summary><table class="wgrid">${SGRID.map(([l, p]) => `<tr><td>${l}</td><td>${p}</td></tr>`).join('')}</table></details></div>`;
@@ -724,7 +724,7 @@ document.addEventListener('change', async e => { const t = e.target; if (t.datas
 document.addEventListener('submit', async e => { if (e.target.id !== 'telf') return; e.preventDefault(); const v = $('#telin').value.trim(); if (!v) return;
   try { const r = await post({ action: 'tel', tel: v }); if (r.error) return alert(r.error === 'tel' ? 'Write a Moroccan mobile number, e.g. 06 12 34 56 78.' : 'Not saved: sign in again.'); D.trainee.tel = r.tel; LS.set('st.data', D); render(); alert('Saved. Thank you!'); } catch { alert('No connection.'); } });
 document.addEventListener('submit', async e => { if (e.target.id !== 'askf') return; e.preventDefault(); const txt = $('#askt').value.trim(); if (txt.length < 3) return;
-  try { const r = await post({ action: 'ask', text: txt }); if (r.error) return alert(r.error === 'many' ? 'Wait for answers to your questions first.' : 'Not sent.'); D.questions = (D.questions || []).concat([{ text: txt, at: new Date().toISOString() }]); LS.set('st.data', D); render(); alert('Sent to your teacher.'); } catch { alert('No connection.'); } });
+  try { const r = await post({ action: 'ask', text: txt }); if (r.error) return alert(r.error === 'many' ? 'Wait for answers to your questions first.' : 'Not sent.'); D.questions = (D.questions || []).concat([{ text: txt, at: new Date().toISOString() }]); LS.set('st.data', D); render(); alert('Sent to your trainer.'); } catch { alert('No connection.'); } });
 document.addEventListener('input', e => { const t = e.target; if (!view || view.kind !== 'hw') return; if (t.dataset.slip != null) { view.ans = view.ans || []; const a = Array.isArray(view.ans[+t.dataset.slip]) ? view.ans[+t.dataset.slip] : []; a[+t.dataset.f] = t.value; view.ans[+t.dataset.slip] = a; LS.set(`st.${view.src || 'hw'}.${D.group.id}.${view.n}`, view.ans); return; } const i = t.dataset.type ?? t.dataset.write; if (i == null) return; view.ans = view.ans || []; view.ans[+i] = t.value; LS.set(`st.${view.src || 'hw'}.${D.group.id}.${view.n}`, view.ans); if (t.dataset.write != null) { const w = $('#wc' + i); if (w) w.textContent = words(t.value) + ' words'; } });
 document.addEventListener('click', e => {
   const t = e.target.closest('button,a,[data-flip],[data-open],[data-flipcard]'); if (!t || t.disabled) return;

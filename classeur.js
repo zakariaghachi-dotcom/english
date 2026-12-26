@@ -1,4 +1,4 @@
-/* OFPPT Hub — documents for the administration (English, Dec 2026 model): lesson plan (one per session and group) + teacher's folder.
+/* OFPPT Hub — documents for the administration (English, Dec 2026 model): lesson plan (one per session and group) + trainer's folder.
    Layout follows the official OFPPT models (fiche de préparation "cours théoriques", classeur pédagogique), written in English. */
 function trainerSign() { const t = DATA.trainer || {}, sig = ASSET.signature || ls.get('hub.sig'); return `<div class="trainer"><b>The trainer</b>${sig ? `<img src="${sig}" alt="Signature">` : '<br><br>______________________'}<span>${esc(t.nom || '')}</span></div>`; }
 function letterHead(title, sub) {
@@ -56,7 +56,7 @@ function ficheDoc(g, s) {
 const fmtY = d => /^\d{4}$/.test(String(d || '').trim()) ? String(d).trim() : d ? fmtS(d) : '';
 const fmtL = d => { if (!d) return ''; const x = parseD(d); return x.toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }); };
 
-/* ---------- teacher's folder (classeur pédagogique) ---------- */
+/* ---------- trainer's folder (classeur pédagogique) ---------- */
 function vClasseur() {
   const t = DATA.trainer, G = DATA.groups.filter(g => !g.archivedStub), cell = v => esc(v || '');
   const months = ['Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
@@ -65,12 +65,12 @@ function vClasseur() {
   const monthEnd = i => iso(new Date(i < 4 ? y0 : y0 + 1, (i < 4 ? 9 + i : i - 4 + 1), 0));
   const cumul = (g, end) => g.sessions.reduce((a, s) => a + (s.doneDate && s.doneDate <= end ? (s.doneHours ?? s.hours) : 0), 0);
   const dp = `<div class="fsign"><div class="sign">Signature of the Head of Training (DP): ______________________</div>${trainerSign()}</div>`;
-  const page = (title, body, hd = true) => `<section class="page">${hd ? letterHead("TEACHER'S FOLDER") : ''}<h2>${title}</h2>${body}</section>`;
+  const page = (title, body, hd = true) => `<section class="page">${hd ? letterHead("TRAINER'S FOLDER") : ''}<h2>${title}</h2>${body}</section>`;
   const tbl = (head, rows) => `<table class="ft"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.join('')}</table>`;
   const empty = n => Array.from({ length: n }, () => '<tr>' + '<td>&nbsp;</td>'.repeat(5) + '</tr>');
-  return `<div class="noprint">${back('#/', 'Home')}${head("For the administration · always up to date", "Teacher's folder")}<div class="actions">${NATIVE ? `<a class="btn primary" href="#/docs">${ic('file')} Folder PDF (Documents)</a>` : `<button class="primary" onclick="window.print()">${ic('printer')} Print / save as PDF</button>`}</div></div>
+  return `<div class="noprint">${back('#/', 'Home')}${head("For the administration · always up to date", "Trainer's folder")}<div class="actions">${NATIVE ? `<a class="btn primary" href="#/docs">${ic('file')} Folder PDF (Documents)</a>` : `<button class="primary" onclick="window.print()">${ic('printer')} Print / save as PDF</button>`}</div></div>
   <div class="doc folder">
-  <section class="page cover">${letterHead("TEACHER'S FOLDER")}<div class="covt"><div class="title">Teacher's Folder</div><div>Training year ${esc(DATA.year || '')}</div>
+  <section class="page cover">${letterHead("TRAINER'S FOLDER")}<div class="covt"><div class="title">Trainer's Folder</div><div>Training year ${esc(DATA.year || '')}</div>
     <table class="ft hd" style="max-width:640px;margin:24px auto 0"><tr><td><b>Trainer</b></td><td>${cell(t.nom)}</td></tr><tr><td><b>Staff number</b></td><td>${cell(t.matricule) || '—'}</td></tr><tr><td><b>Subject</b></td><td>Technical English</td></tr><tr><td><b>Groups</b></td><td>${esc(G.map(g => g.code).join(', '))}</td></tr></table></div></section>
   ${page('Trainer identification', `
     ${tbl(['', '', '', ''], [`<tr><td><b>Full name</b></td><td>${cell(t.nom)}</td><td><b>Staff number</b></td><td>${cell(t.matricule)}</td></tr>`, `<tr><td><b>Recruitment date</b></td><td>${fmtY(t.dateRecrutement)}</td><td><b>Grade</b></td><td>${cell(t.grade)}</td></tr>`, `<tr><td><b>Diploma</b></td><td>${cell(t.diplome)}</td><td><b>Date obtained</b></td><td>${fmtY(t.dateDiplome)}</td></tr>`, `<tr><td><b>Original specialty</b></td><td>${cell(t.specialiteOrigine)}</td><td><b>Assigned specialty</b></td><td>${cell(t.specialiteAffectation)}</td></tr>`])}

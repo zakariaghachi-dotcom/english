@@ -1,5 +1,5 @@
 /* OFPPT Hub v3.2 — new group in 2 minutes, course library, module review, DP read-only page,
-   change of establishment, monthly hours statement, class WhatsApp link, teacher's WhatsApp username,
+   change of establishment, monthly hours statement, class WhatsApp link, trainer's WhatsApp username,
    Friday reminder. */
 'use strict';
 const waHandle = () => (DATA.trainer || {}).wa || '';
