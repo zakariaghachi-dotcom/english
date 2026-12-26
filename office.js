@@ -150,7 +150,7 @@ function vRef(g) {
 
 /* ---------- inspection pack ---------- */
 function vInspection() {
-  const G = visibleGroups();
+  const G = visibleGroups().filter(g => docGroups().includes(g));
   return `<div class="noprint">${back('#/admin', 'Admin')}${head('One signed document', 'Inspection pack')}<div class="actions">${NATIVE ? '' : `<button class="primary" onclick="window.print()">${ic('printer')} Print / PDF</button>`}<button data-act="ask" data-t="Make the PDF of the inspection pack from the app">${ic('pdf')} PDF from Claude</button></div></div>
   <div class="doc"><section class="page">${docHead('INSPECTION PACK', 'English', G[0])}
     <table class="ft hd"><tr><td><b>Trainer:</b> ${esc(DATA.trainer.nom || '')}</td><td><b>Subject:</b> English</td><td><b>Date:</b> ${esc(fmtS(today()))}</td><td><b>Groups:</b> ${G.map(g => esc(g.code)).join(', ')}</td></tr></table>

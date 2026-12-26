@@ -86,7 +86,7 @@ function ficheDoc(g, s) { // official OFPPT lesson plan model (layout kept), in 
   ${ficheBody(g, s)}</div>${tfSign(true)}</section>`;
 }
 function vClasseur() {
-  const t = DATA.trainer || {}, G = DATA.groups.filter(g => !g.archivedStub), cell = v => esc(v || '');
+  const t = DATA.trainer || {}, G = docGroups(), cell = v => esc(v || '');
   const months = ['Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
   const y0 = parseInt(DATA.year, 10) || new Date().getFullYear();
   const mIdx = d => { const x = parseD(d), m = x.getMonth(); return m >= 8 ? m - 8 : m + 4; };

@@ -8,6 +8,8 @@ const DEFAULT_ETAB = { id: 'ista-am', name: 'ISTA Aït Melloul', city: 'Aït Mel
 const etabs = () => (DATA.etabs && DATA.etabs.length) ? DATA.etabs : [DEFAULT_ETAB];
 const etabOf = g => etabs().find(e => e.id === g.etab) || etabs()[0];
 let etabFilter = ls.get('hub.etab', '');
+/* groups of the current establishment only: documents for the DP (folder, inspection pack, exports) leave out the groups of an earlier posting */
+const docGroups = () => DATA.groups.filter(g => !g.archivedStub && etabOf(g).id === curEtab().id);
 const visibleGroups = () => liveGroups().filter(g => !etabFilter || etabOf(g).id === etabFilter);
 function etabBar() { if (etabs().length < 2) return ''; return `<div class="seg chipsbar">${[['', 'All']].concat(etabs().map(e => [e.id, e.name])).map(([k, l]) => `<button class="${etabFilter === k ? 'on' : ''}" data-act="etabf" data-v="${esc(k)}">${esc(l)}</button>`).join('')}</div>`; }
 function etabCard() {

@@ -26,7 +26,7 @@ const IDS = {
   backups: '1860Y1Fzm_tBGRY_aD_440uOSP2uwnO0V', uploads: '13cGRuR7CbKAoPzZJlTuNCPn8fY4xFvkS',
   picDoc: '1YDKTjY6K3OTdaEWyHY5mknXOiyqg9L3X0a7tB7mVTNU', assets: '1OMnaiiyo1XGR351TFxOIQkg7GYWI6jD8'
 };
-const SCRIPT_VERSION = 13;
+const SCRIPT_VERSION = 14;
 
 __OPS__
 
@@ -419,7 +419,8 @@ function shareFile_(p) {
 function dp_(p) {
   const data = read_(), sh = (data.dpShares || []).filter(x => x.token === String(p.t || '') && x.on !== false)[0]; if (!sh) return { error: 'link' };
   const now = Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyy-MM-dd'), K = { CC1: 'cc1', CC2: 'cc2', EFM: 'efm' };
-  const groups = (data.groups || []).filter(g => !g.archived || (g.archiveUntil && now <= g.archiveUntil)).map(g => {
+  const cur = (data.trainer || {}).etab || ((data.etabs || [])[0] || {}).id; // v14: only the groups of the trainer's current establishment
+  const groups = (data.groups || []).filter(g => (!cur || !g.etab || g.etab === cur) && (!g.archived || (g.archiveUntil && now <= g.archiveUntil))).map(g => {
     const held = (g.sessions || []).filter(x => x.doneDate), studs = (g.students || []).filter(x => !x.demo);
     const absTot = held.reduce((t, x) => t + (x.absents || []).length, 0), seats = held.reduce((t, x) => t + studs.filter(st => !st.joined || x.doneDate >= st.joined).length, 0);
     return { code: g.code, filiere: g.filiere || '', niveau: g.niveau || '', module: g.module || '', etab: etabName_(data, g), color: g.color || '#1F7A80', archived: g.archived || null,

@@ -205,7 +205,7 @@ async function runHealth() {
   HC = { running: true, rows: R }; render();
   let v = null; try { const r = await API.get({ action: 'ping' }); v = r.version; } catch (e) { }
   add(v != null, v != null ? `Sync script answers (version ${v})` : 'Sync script does not answer', 'Check the internet connection, or redeploy the script.');
-  if (v != null) add(v >= 13, `Script version ${v} ${v >= 13 ? '= latest' : '< 13'}`, 'Deploy “OFPPT Hub – sync script v13 (copy)”.');
+  if (v != null) add(v >= 14, `Script version ${v} ${v >= 14 ? '= latest' : '< 14'}`, 'Deploy “OFPPT Hub – sync script v14 (copy)”.');
   const p = ls.get(LS.pending, []).length; add(!p, p ? `${p} change(s) waiting to be sent` : 'Every change is sent to Drive', 'Tap the sync button while online.');
   let used = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); used += ((localStorage.getItem(k) || '').length + k.length) * 2; } } catch (e) { }
   const mb = used / 1048576; add(mb < 3.5, `Storage used in this browser: ${mb.toFixed(1)} MB of about 5 MB`, 'Archive finished groups (Close the module).');
