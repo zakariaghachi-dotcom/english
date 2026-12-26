@@ -26,7 +26,7 @@ const IDS = {
   backups: '1860Y1Fzm_tBGRY_aD_440uOSP2uwnO0V', uploads: '13cGRuR7CbKAoPzZJlTuNCPn8fY4xFvkS',
   picDoc: '1YDKTjY6K3OTdaEWyHY5mknXOiyqg9L3X0a7tB7mVTNU', assets: '1OMnaiiyo1XGR351TFxOIQkg7GYWI6jD8'
 };
-const SCRIPT_VERSION = 12;
+const SCRIPT_VERSION = 13;
 
 __OPS__
 
@@ -113,7 +113,7 @@ function doGet(e) {
   if (action === 'backups') return out_({ backups: list_(IDS.backups) });
   if (action === 'liveres') return out_(liveRes_(p));
   if (action === 'otmonitor') return out_(otMonitor_(p));
-  if (action === 'geministatus') return out_({ ok: true, key: !!PropertiesService.getScriptProperties().getProperty('GEMINI_KEY'), model: PropertiesService.getScriptProperties().getProperty('TTS_MODEL') || TTS_MODELS_[0], today: JSON.parse(PropertiesService.getScriptProperties().getProperty('TTS_COUNT') || '{}') });
+  if (action === 'geministatus') return out_({ ok: true, key: !!PropertiesService.getScriptProperties().getProperty('GEMINI_KEY'), model: PropertiesService.getScriptProperties().getProperty('TTS_MODEL') || TTS_MODELS_[0], today: ttsCount_() });
   return out_({ error: 'unknown action' });
 }
 
@@ -125,7 +125,7 @@ function doPost(e) {
   if (body.key !== KEY) return out_({ error: 'unauthorized' });
   if (body.action === 'live') return out_(liveSet_(body));
   if (body.action === 'setgemini') { if (body.gkey) PropertiesService.getScriptProperties().setProperty('GEMINI_KEY', String(body.gkey).trim()); else PropertiesService.getScriptProperties().deleteProperty('GEMINI_KEY'); return out_({ ok: true }); }
-  if (body.action === 'tts') return out_(withLock_(() => ttsMake_(body.gid, +body.n, true)));
+  if (body.action === 'tts') return out_(withLock_(() => ttsMake_(body.gid, +body.n, true, body.kind)));
   if (['otclose', 'otextra', 'otreopen', 'otreset'].indexOf(body.action) >= 0) return out_(otTeacher_(body));
   if (body.action === 'savelesson') return out_(saveLesson_(body));
   if (body.action === 'restore') return out_(restore_(body));
@@ -229,12 +229,14 @@ function identify_(data, p) {
   cache.put(who, String(tries + 1), 600);
   return { error: 'notfound' };
 }
+function slipN_(x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+function subPub_(z) { return z ? { at: z.at, score: z.score, max: z.max, marks: z.marks, ans: z.ans, pass: z.pass } : null; }
 function hwPublic_(hw, sub) {
   // the questions without the answers; after submission, the answers come back with the correction
-  return { due: hw.due || '', open: hw.open !== false, title: hw.title || '', items: (hw.items || []).map(it => {
-    const o = { t: it.t, k: it.k, q: it.q || '', o: it.o || null, text: it.t === 'listen' ? it.text : undefined, prompt: it.prompt, min: it.min, pts: it.pts, sec: it.sec,
-      qs: it.qs ? it.qs.map(x => ({ q: x.q, o: x.o })) : undefined };
-    if (sub) { o.c = it.c; o.a = it.a; o.why = it.why || ''; if (it.qs) o.qs = it.qs.map(x => ({ q: x.q, o: x.o, c: x.c })); }
+  return { due: hw.due || '', open: hw.open !== false, title: hw.title || '', objective: hw.objective || '', pass: hw.pass || null, words: hw.words || undefined, sheet: hw.sheet || undefined, video: hw.video || undefined, items: (hw.items || []).map(it => {
+    const o = { t: it.t, k: it.k, q: it.q || '', o: it.o || null, text: it.t === 'listen' || (it.t === 'slip' && !it.audio) ? it.text : undefined, prompt: it.prompt, min: it.min, pts: it.pts, sec: it.sec,
+      qs: it.qs ? it.qs.map(x => ({ q: x.q, o: x.o })) : undefined, fields: it.fields ? it.fields.map(f => ({ l: f.l })) : undefined, audio: it.audio || undefined };
+    if (sub) { o.c = it.c; o.a = it.a; o.why = it.why || ''; if (it.qs) o.qs = it.qs.map(x => ({ q: x.q, o: x.o, c: x.c })); if (it.fields) o.fields = it.fields; if (it.t === 'slip') o.text = it.text; }
     return o; }) };
 }
 function hwScore_(hw, ans) {
@@ -244,6 +246,7 @@ function hwScore_(hw, ans) {
     if (it.t === 'mcq') { max++; const ok = +a === it.c; if (ok) score++; marks.push(ok ? 1 : 0); }
     else if (it.t === 'type') { max++; const v = norm_(a), ok = (it.a || []).some(x => norm_(x) === v && v); if (ok) score++; marks.push(ok ? 1 : 0); }
     else if (it.t === 'listen') { const r = (it.qs || []).map((x, j) => (a || [])[j] !== undefined && +(a || [])[j] === x.c ? 1 : 0); max += r.length; score += r.reduce((x, y) => x + y, 0); marks.push(r); }
+    else if (it.t === 'slip') { const r = (it.fields || []).map((f, j) => { const v = slipN_((a || [])[j]), vs = v.replace(/ /g, ''); return v && (f.a || []).some(x => { const w = slipN_(x); return w && (v === w || (vs.length > 3 && vs === w.replace(/ /g, '')) || w.split(' ').every(t => (' ' + v + ' ').indexOf(' ' + t + ' ') >= 0) || v.indexOf(w) >= 0 || (w.length > 5 && w.indexOf(v) >= 0 && v.length >= w.length * 0.6)); }) ? 1 : 0; }); max += r.length; score += r.reduce((x, y) => x + y, 0); marks.push(r); }
     else marks.push(null); // writing and speaking: marked by the teacher
   });
   return { score: score, max: max, marks: marks };
@@ -260,6 +263,11 @@ function trainee_(p) {
       recap: x.doneDate || x.recapOpen ? (x.recap || null) : null, summary: x.doneDate || x.recapOpen ? (x.summary || null) : null,
       listening: (x.doneDate || x.recapOpen) && x.listening && x.listening.audioFileId ? { title: x.listening.title || '', audio: x.listening.audioFileId, secs: x.listening.secs || 0, lines: x.listening.lines || [], tasks: x.listening.tasks || null } : null,
       practice: x.doneDate ? (x.bank || []).filter(b => b.k !== 'reading').map(b => ({ q: b.q, o: b.o, c: b.c, k: b.k, why: b.why || '' })) : [],
+      prepPack: x.prepPack && x.prepPack.open !== false && (!x.doneDate || ((g.prepSubs || {})[x.n] || {})[s.id]) ? hwPublic_(x.prepPack, ((g.prepSubs || {})[x.n] || {})[s.id]) : null, prepSub: subPub_(((g.prepSubs || {})[x.n] || {})[s.id]),
+      check: x.check && x.check.open !== false && (x.check.open === true || ((g.checkSubs || {})[x.n] || {})[s.id] || x.plannedDate === Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyy-MM-dd')) ? hwPublic_(Object.assign({ objective: x.objective || '' }, x.check), ((g.checkSubs || {})[x.n] || {})[s.id]) : null, checkSub: subPub_(((g.checkSubs || {})[x.n] || {})[s.id]),
+      video: (x.doneDate || x.recapOpen) && x.video ? x.video : null,
+      dialogue: (x.doneDate || x.recapOpen) && x.dialogue ? { title: x.dialogue.title || '', audio: x.dialogue.audioFileId || '', lines: x.dialogue.lines || [] } : null,
+      reading: (x.doneDate || x.recapOpen) && x.reading && x.reading.text ? { title: x.reading.title || '', audio: x.reading.audioFileId || '', text: x.reading.text } : null,
       hw: showHw ? hwPublic_(x.hw, sub) : null, hwSub: sub ? { at: sub.at, score: sub.score, max: sub.max, marks: sub.marks, ans: sub.ans, late: !!sub.late, wMark: sub.wMark == null || sub.wPending ? null : sub.wMark, wMax: sub.wMax || null, wNote: sub.wPending ? '' : (sub.wNote || '') } : null };
   });
   const tests = (g.assessments || []).filter(a => a.type !== 'Diagnostic').map(a => {
@@ -269,7 +277,7 @@ function trainee_(p) {
       mark: a.published ? (m[k] == null ? null : m[k]) : null, max: a.type === 'EFM' ? 40 : 20, writing: a.format === 'Oral' ? 0 : (a.paper && a.paper.plan ? +a.paper.plan.writing || 0 : (a.type === 'EFM' ? 10 : 0)), online: !!(a.online && a.online.mode && a.online.mode !== 'paper'), speakGrid: !!a.speakGrid, after: a.afterSession || null, sessionsN: (g.sessions || []).length, feedback: a.published ? (m[k + 'Feedback'] || '') : '', rubric: a.published ? (m[k + 'Rubric'] || null) : null, published: !!a.published };
   });
   const pts_ = sid => { let p = ((g.participation || {})[sid] || 0) * 5 + ((g.badges || {})[sid] || []).length * 10;
-      (g.sessions || []).forEach(x => { const z = ((g.hwSubs || {})[x.n] || {})[sid]; if (z) p += 10 + Math.round(10 * (z.max ? z.score / z.max : 0)) + (z.late ? 0 : 5); });
+      (g.sessions || []).forEach(x => { const z = ((g.hwSubs || {})[x.n] || {})[sid]; if (z) p += 10 + Math.round(10 * (z.max ? z.score / z.max : 0)) + (z.late ? 0 : 5); const q = ((g.prepSubs || {})[x.n] || {})[sid]; if (q) p += 10; const c = ((g.checkSubs || {})[x.n] || {})[sid]; if (c && c.pass) p += 5; });
       const pr = (g.progress || {})[sid]; if (pr) p += Math.min(50, pr.known || 0); return p; };
   let streak = 0; (g.sessions || []).filter(x => x.hw && x.hw.due && x.hw.due < Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyy-MM-dd')).forEach(x => { const z = ((g.hwSubs || {})[x.n] || {})[s.id]; streak = z && !z.late ? streak + 1 : 0; });
   const board = g.leaderboard === false ? null : (g.students || []).map(t => ({ n: t.prenom || t.name, p: pts_(t.id), me: t.id === s.id })).sort((a, b) => b.p - a.p).slice(0, 5);
@@ -287,32 +295,34 @@ function trainee_(p) {
     archived: g.archived ? { at: g.archived, until: g.archiveUntil || '' } : null,
     trainee: { name: s.name, prenom: s.prenom || '', id: s.id, tel: s.tel || '' }, group: { id: g.id, code: g.code, filiere: g.filiere, module: g.module, room: g.room || '', time: g.time || '', color: g.color || '#1F7A80', etab: etabName_(data, g), waLink: g.waLink || '' },
     teacher: (data.trainer || {}).nom || '', sessions: sessions, tests: tests, absences: held.filter(x => (x.absents || []).indexOf(s.id) >= 0).length, held: held.filter(x => !s.joined || x.doneDate >= s.joined).length, joined: s.joined || null,
-    badges: ((g.badges || {})[s.id] || []).map(b => b.b), participation: (g.participation || {})[s.id] || 0, updated: data.updated || '' };
+    rules: g.rules || [], badges: ((g.badges || {})[s.id] || []).map(b => b.b), participation: (g.participation || {})[s.id] || 0, updated: data.updated || '' };
 }
 function hwSubmit_(body) {
   return withLock_(() => {
     const data = read_(), id = identify_(data, body); if (id.error) return { error: id.error === 'wait' ? 'wait' : 'code' };
-    const g = id.g, s = id.s, x = (g.sessions || []).filter(z => z.n === +body.n)[0];
-    if (!x || !x.hw || x.hw.open === false || g.archived || !(x.doneDate || x.hw.open === true)) return { error: 'closed' };
-    g.hwSubs = g.hwSubs || {}; const list = g.hwSubs[x.n] = g.hwSubs[x.n] || {};
+    const g = id.g, s = id.s, x = (g.sessions || []).filter(z => z.n === +body.n)[0], kind = ({ prep: 'prep', check: 'check' })[body.kind] || 'hw';
+    const K = { hw: ['hw', 'hwSubs'], prep: ['prepPack', 'prepSubs'], check: ['check', 'checkSubs'] }[kind], H = x && x[K[0]], day = Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyy-MM-dd');
+    const open = !!H && H.open !== false && !g.archived && (kind === 'hw' ? (x.doneDate || H.open === true) : kind === 'prep' ? !x.doneDate : (H.open === true || x.plannedDate === day || x.doneDate === day));
+    if (!open) return { error: 'closed' };
+    g[K[1]] = g[K[1]] || {}; const list = g[K[1]][x.n] = g[K[1]][x.n] || {};
     if (list[s.id]) return { error: 'done' };
     const ans = Array.isArray(body.ans) ? body.ans.slice(0, 60).map(a => typeof a === 'string' ? a.slice(0, 4000) : a) : [];
     ans.forEach((a, i) => { if (a && typeof a === 'object' && a.audio) {
       const stamp = Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyyMMdd-HHmmss'), folder = DriveApp.getFolderById(IDS.inbox), mime = String(a.mime || 'audio/webm').split(';')[0], ext = mime.indexOf('mp4') >= 0 ? 'm4a' : mime.indexOf('ogg') >= 0 ? 'ogg' : 'webm';
       const f = folder.createFile(Utilities.newBlob(Utilities.base64Decode(a.audio), mime, stamp + '-' + g.code + '-S' + x.n + '-' + s.name + '.' + ext)), tr = String(a.transcript || '').slice(0, 3000);
-      folder.createFile(stamp + '-message.json', JSON.stringify({ at: new Date().toISOString(), kind: 'hwaudio', text: g.code + ' S' + x.n + ' homework: speaking recording by ' + s.name + ' (' + s.id + '), item ' + (i + 1) + ' (' + (+a.sec || 0) + ' s). Phone transcript: "' + tr + '". Mark it (/' + ((x.hw.items[i] || {}).pts || 5) + ') and set hwSubs wMark + wNote with wPending true.', group: g.id, session: x.n, name: f.getName(), file: f.getName() }, null, 1), 'application/json');
+      folder.createFile(stamp + '-message.json', JSON.stringify({ at: new Date().toISOString(), kind: 'hwaudio', text: g.code + ' S' + x.n + ' homework: speaking recording by ' + s.name + ' (' + s.id + '), item ' + (i + 1) + ' (' + (+a.sec || 0) + ' s). Phone transcript: "' + tr + '". Mark it (/' + (((H.items || [])[i] || {}).pts || 5) + ') and set hwSubs wMark + wNote with wPending true.', group: g.id, session: x.n, name: f.getName(), file: f.getName() }, null, 1), 'application/json');
       ans[i] = { audioId: f.getId(), transcript: tr, sec: +a.sec || 0 }; return; }
       if (a && typeof a === 'object' && a.photo) {
       const stamp = Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyyMMdd-HHmmss'), folder = DriveApp.getFolderById(IDS.inbox);
       const f = folder.createFile(Utilities.newBlob(Utilities.base64Decode(a.photo), 'image/jpeg', stamp + '-' + g.code + '-S' + x.n + '-' + s.name + '.jpg'));
-      folder.createFile(stamp + '-message.json', JSON.stringify({ at: new Date().toISOString(), kind: 'hwphoto', text: g.code + ' S' + x.n + ' homework: writing sent as a photo by ' + s.name + ' (' + s.id + '), item ' + (i + 1) + '. Mark it (/' + ((x.hw.items[i] || {}).pts || 5) + ') and set hwSubs wMark + wNote with wPending true.', group: g.id, session: x.n, name: f.getName(), file: f.getName() }, null, 1), 'application/json');
+      folder.createFile(stamp + '-message.json', JSON.stringify({ at: new Date().toISOString(), kind: 'hwphoto', text: g.code + ' S' + x.n + ' homework: writing sent as a photo by ' + s.name + ' (' + s.id + '), item ' + (i + 1) + '. Mark it (/' + (((H.items || [])[i] || {}).pts || 5) + ') and set hwSubs wMark + wNote with wPending true.', group: g.id, session: x.n, name: f.getName(), file: f.getName() }, null, 1), 'application/json');
       ans[i] = { photoId: f.getId() }; } });
-    const r = hwScore_(x.hw, ans), today = Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyy-MM-dd');
-    const wMax = (x.hw.items || []).filter(it => it.t === 'write' || it.t === 'speak').reduce((t, it) => t + (+it.pts || 0), 0);
-    list[s.id] = { at: new Date().toISOString(), ans: ans, score: r.score, max: r.max, marks: r.marks, late: !!(x.hw.due && today > x.hw.due), wMax: wMax || null };
-    log_(data, 'trainee', [{ type: 'hwsubmit', group: g.id, n: x.n, note: s.name }]);
+    const r = hwScore_(H, ans), today = day, pass = kind === 'check' ? r.score >= ((H.pass && +H.pass.min) || Math.ceil(r.max * 0.8)) : undefined;
+    const wMax = (H.items || []).filter(it => it.t === 'write' || it.t === 'speak').reduce((t, it) => t + (+it.pts || 0), 0);
+    list[s.id] = { at: new Date().toISOString(), ans: ans, score: r.score, max: r.max, marks: r.marks, late: !!(H.due && today > H.due), wMax: wMax || null, pass: pass };
+    log_(data, 'trainee', [{ type: kind + 'submit', group: g.id, n: x.n, note: s.name }]);
     write_(data);
-    return { ok: true, score: r.score, max: r.max, marks: r.marks, hw: hwPublic_(x.hw, true) };
+    return { ok: true, score: r.score, max: r.max, marks: r.marks, pass: pass, hw: hwPublic_(H, true) };
   });
 }
 function etabName_(data, g) { const e = (data.etabs || []).filter(x => x.id === g.etab)[0]; return e ? e.name : 'ISTA Aït Melloul'; }
@@ -415,7 +425,7 @@ function dp_(p) {
     return { code: g.code, filiere: g.filiere || '', niveau: g.niveau || '', module: g.module || '', etab: etabName_(data, g), color: g.color || '#1F7A80', archived: g.archived || null,
       horaire: [g.day, g.time, g.room ? 'salle ' + g.room : ''].filter(String).join(' · '), heuresPrevues: g.hours || 0, heuresRealisees: held.reduce((t, x) => t + (+x.doneHours || +x.hours || 0), 0),
       assiduite: seats ? Math.round((seats - absTot) / seats * 100) : null,
-      seances: (g.sessions || []).map(x => ({ n: x.n, titre: x.title || '', objectif: x.objectifFr || '', prevue: x.plannedDate || '', realisee: x.doneDate || '', heures: x.doneHours || x.hours || '', distance: x.mode === 'teams', absents: (x.absents || []).length })),
+      seances: (g.sessions || []).map(x => ({ n: x.n, titre: x.title || '', objectif: String(x.objective || x.objectifFr || '').replace(/^the trainees? will be able to\s*/i, ''), prevue: x.plannedDate || '', realisee: x.doneDate || '', heures: x.doneHours || x.hours || '', distance: x.mode === 'teams', absents: (x.absents || []).length })),
       evaluations: (g.assessments || []).filter(a => a.type !== 'Diagnostic').map(a => { const k = K[a.type], v = studs.map(t => ((g.marks || {})[t.id] || {})[k]).filter(x => x != null);
         return { type: a.type, format: a.format || 'Written', prevue: a.plannedDate || '', realisee: a.doneDate || '', notes: v.length, moyenne: v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length * 100) / 100 : null, sur: a.type === 'EFM' ? 40 : 20 }; }),
       stagiaires: studs.map(t => { const m = (g.marks || {})[t.id] || {}; return { nom: t.name, cef: t.cef || '', absences: held.filter(x => (x.absents || []).indexOf(t.id) >= 0).length, cc1: m.cc1 == null ? null : m.cc1, cc2: m.cc2 == null ? null : m.cc2, efm: m.efm == null ? null : m.efm }; }) };
@@ -518,16 +528,21 @@ function otTeacher_(b) {
   });
 }
 
-/* ---------- v12: listening audio with Gemini text-to-speech ----------
-   sessions[].listening = {title, speakers:[{name, voice, style}] (max 2), lines:[[name, text]], direction, audioFileId, audioAt, audioError}
-   The free key (Settings › Listening voices) is kept in Script Properties GEMINI_KEY. Free tier ≈ 10 requests a day, so at most 4 per day here. */
-const TTS_MODELS_ = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts'];
-function ttsCount_(add) { const P = PropertiesService.getScriptProperties(), d = Utilities.formatDate(new Date(), 'America/Los_Angeles', 'yyyy-MM-dd'); let c = JSON.parse(P.getProperty('TTS_COUNT') || '{}'); if (c.d !== d) c = { d: d, n: 0 }; if (add) { c.n++; P.setProperty('TTS_COUNT', JSON.stringify(c)); } return c.n; }
+/* ---------- v13: session audio with Gemini text-to-speech ----------
+   sessions[].listening | .dialogue | .reading = {title, speakers:[{name, voice, style}], lines:[[name, text, style?]] (reading: text), direction, audioFileId, audioAt, audioError}
+   Inline tags in the text are kept as they are: [laughs], [short pause], [long pause], [whispering]… A per-line style goes before the line in brackets.
+   More than 2 speakers: the script is cut into parts of at most 2 speakers and the audio parts are joined.
+   Priority: listening, then dialogue, then reading. At most 4 audio jobs and 8 requests a day (free key). Length check: a result much too short or too long is made again once. */
+const TTS_MODELS_ = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts'], TTS_KINDS_ = ['listening', 'dialogue', 'reading'];
+function ttsCount_(add) { const P = PropertiesService.getScriptProperties(), d = Utilities.formatDate(new Date(), 'America/Los_Angeles', 'yyyy-MM-dd'); let c = JSON.parse(P.getProperty('TTS_COUNT') || '{}'); if (c.d !== d) c = { d: d, n: 0, jobs: 0 }; if (add === 'job') { c.jobs = (c.jobs || 0) + 1; P.setProperty('TTS_COUNT', JSON.stringify(c)); } else if (add) { c.n++; P.setProperty('TTS_COUNT', JSON.stringify(c)); } return c; }
+function ttsHas_(L, kind) { return L && (kind === 'reading' ? !!L.text : (L.lines || []).length) && !L.audioFileId && L.voice !== 'browser' && !(L.audioError && L.tries >= 3); }
 function ttsPending_() {
-  if (!PropertiesService.getScriptProperties().getProperty('GEMINI_KEY') || ttsCount_() >= 4) return;
-  const data = read_(); let job = null;
-  (data.groups || []).filter(g => !g.archived).forEach(g => (g.sessions || []).forEach(x => { const L = x.listening; if (!job && L && (L.lines || []).length && !L.audioFileId && !(L.audioError && L.tries >= 3)) job = [g.id, x.n]; }));
-  if (job) withLock_(() => ttsMake_(job[0], job[1], false));
+  const c = ttsCount_(); if (!PropertiesService.getScriptProperties().getProperty('GEMINI_KEY') || (c.jobs || 0) >= 4 || c.n >= 8) return;
+  const data = read_(), today = Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyy-MM-dd'); let job = null;
+  TTS_KINDS_.forEach(k => { if (job) return; const list = [];
+    (data.groups || []).filter(g => !g.archived).forEach(g => (g.sessions || []).forEach(x => { if (ttsHas_(x[k], k)) list.push([g.id, x.n, k, x.doneDate ? 'z' + x.doneDate : (x.plannedDate || '9999')]); }));
+    list.sort((p, q) => p[3] < q[3] ? -1 : 1); const soon = list.filter(z => z[3] >= today)[0] || list[0]; if (soon) job = soon; }); // upcoming sessions first, then done ones
+  if (job) withLock_(() => ttsMake_(job[0], job[1], false, job[2]));
 }
 function wav_(pcm, rate) {
   const n = pcm.length, h = [], s4 = v => [v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >> 24) & 255], s2 = v => [v & 255, (v >> 8) & 255], str = t => t.split('').map(c => c.charCodeAt(0));
@@ -535,31 +550,58 @@ function wav_(pcm, rate) {
   [].push.apply(h, s4(rate)); [].push.apply(h, s4(rate * 2)); [].push.apply(h, s2(2)); [].push.apply(h, s2(16)); [].push.apply(h, str('data')); [].push.apply(h, s4(n));
   return h.map(b => b > 127 ? b - 256 : b).concat(pcm);
 }
-function ttsMake_(gid, n, manual) {
-  const P = PropertiesService.getScriptProperties(), key = P.getProperty('GEMINI_KEY'); if (!key) return { error: 'nokey' };
-  const data = read_(), g = (data.groups || []).filter(x => x.id === gid)[0], x = g && (g.sessions || []).filter(y => y.n === n)[0], L = x && x.listening;
-  if (!L || !(L.lines || []).length) return { error: 'noscript' };
-  const sp = (L.speakers || []).slice(0, 2), names = sp.map(z => z.name);
-  const text = (L.direction ? L.direction + '\n' : 'Read this workplace conversation aloud, naturally, at a clear pace for English learners.\n') + sp.map(z => z.style ? z.name + ': ' + z.style : '').filter(String).join('\n') + '\n\n' + L.lines.map(l => (names.length > 1 ? l[0] + ': ' : '') + l[1]).join('\n');
-  const speech = names.length > 1 ? { multiSpeakerVoiceConfig: { speakerVoiceConfigs: sp.map((z, i) => ({ speaker: z.name, voiceConfig: { prebuiltVoiceConfig: { voiceName: z.voice || ['Kore', 'Puck'][i] } } })) } }
-    : { voiceConfig: { prebuiltVoiceConfig: { voiceName: (sp[0] && sp[0].voice) || 'Kore' } } };
-  const models = [P.getProperty('TTS_MODEL')].concat(TTS_MODELS_).filter((m, i, a) => m && a.indexOf(m) === i);
-  let res = null, err = '';
+function ttsChunks_(lines) { // parts with at most 2 different speakers, in order
+  const out = []; let cur = null;
+  lines.forEach(l => { if (!cur || (cur.who.indexOf(l[0]) < 0 && cur.who.length >= 2)) { cur = { who: [], lines: [] }; out.push(cur); } if (cur.who.indexOf(l[0]) < 0) cur.who.push(l[0]); cur.lines.push(l); });
+  return out;
+}
+function ttsCall_(key, models, text, speech) {
+  let err = '';
   for (const m of models) {
-    ttsCount_(true);
-    const r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': key },
-      payload: JSON.stringify({ contents: [{ parts: [{ text: text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: speech } }) });
-    const code = r.getResponseCode(), j = JSON.parse(r.getContentText() || '{}');
-    if (code === 200) { const part = (((j.candidates || [])[0] || {}).content || {}).parts; const d = part && part.filter(p => p.inlineData)[0]; if (d) { res = { m: m, b64: d.inlineData.data, mime: d.inlineData.mimeType || '' }; break; } err = 'no audio'; }
-    else { err = code + ' ' + ((j.error || {}).message || '').slice(0, 160); if (code === 429) break; }
+    for (const conv of [true, false]) {
+      if (ttsCount_().n >= 8) return { err: 'daily limit' };
+      ttsCount_(true);
+      const sc = conv ? Object.assign({ mode: 'conversational' }, speech) : speech;
+      const r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': key },
+        payload: JSON.stringify({ contents: [{ parts: [{ text: text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: sc } }) });
+      const code = r.getResponseCode(), j = JSON.parse(r.getContentText() || '{}'), msg = ((j.error || {}).message || '');
+      if (code === 200) { const part = (((j.candidates || [])[0] || {}).content || {}).parts, d = part && part.filter(p => p.inlineData)[0]; if (d) return { m: m, b64: d.inlineData.data, mime: d.inlineData.mimeType || '' }; err = 'no audio'; break; }
+      err = code + ' ' + msg.slice(0, 160); if (code === 429) return { err: err };
+      if (!(code === 400 && conv && /mode|unknown|invalid/i.test(msg))) break; // the conversational mode is not known by this model: try once without it
+    }
   }
-  if (!res) { L.audioError = err; L.tries = (L.tries || 0) + 1; write_(data); return { error: 'tts', detail: err }; }
-  P.setProperty('TTS_MODEL', res.m);
-  const rate = +((res.mime.match(/rate=(\d+)/) || [])[1] || 24000), bytes = Utilities.base64Decode(res.b64);
-  const f = DriveApp.getFolderById(IDS.lessons).createFile(Utilities.newBlob(wav_(bytes, rate), 'audio/wav', g.code + ' S' + n + ' - listening - ' + (L.title || 'audio') + '.wav'));
+  return { err: err };
+}
+function ttsMake_(gid, n, manual, kind) {
+  kind = TTS_KINDS_.indexOf(kind) >= 0 ? kind : 'listening';
+  const P = PropertiesService.getScriptProperties(), key = P.getProperty('GEMINI_KEY'); if (!key) return { error: 'nokey' };
+  const data = read_(), g = (data.groups || []).filter(x => x.id === gid)[0], x = g && (g.sessions || []).filter(y => y.n === n)[0], L = x && x[kind];
+  if (!L || !(kind === 'reading' ? L.text : (L.lines || []).length)) return { error: 'noscript' };
+  const vo = {}; (L.speakers || []).forEach((z, i) => vo[z.name] = { voice: z.voice || ['Kore', 'Puck', 'Charon', 'Aoede', 'Fenrir', 'Leda'][i % 6], style: z.style || '' });
+  const lines = kind === 'reading' ? [[(L.speakers || [{ name: 'Reader' }])[0].name, L.text]] : L.lines;
+  const dflt = kind === 'reading' ? 'Read this text aloud for English learners, clearly and naturally, with short pauses between sentences.' : kind === 'dialogue' ? 'Read this model workplace dialogue aloud, naturally and a little slowly, so learners can copy it.' : 'Read this workplace conversation aloud, naturally, at a clear pace for English learners.';
+  const models = [P.getProperty('TTS_MODEL')].concat(TTS_MODELS_).filter((m, i, a) => m && a.indexOf(m) === i);
+  let pcm = [], rate = 24000, used = '', err = '', words = 0;
+  for (const ch of ttsChunks_(lines)) {
+    const two = ch.who.length > 1;
+    const text = (L.direction || dflt) + '\n' + ch.who.map(w => vo[w] && vo[w].style ? w + ': ' + vo[w].style : '').filter(String).join('\n') + '\n\n' + ch.lines.map(l => (two ? l[0] + ': ' : '') + (l[2] ? '[' + l[2] + '] ' : '') + l[1]).join('\n');
+    words += ch.lines.reduce((t, l) => t + String(l[1]).replace(/\[[^\]]*\]/g, '').split(/\s+/).filter(String).length, 0);
+    const speech = two ? { multiSpeakerVoiceConfig: { speakerVoiceConfigs: ch.who.map(w => ({ speaker: w, voiceConfig: { prebuiltVoiceConfig: { voiceName: (vo[w] || {}).voice || 'Kore' } } })) } }
+      : { voiceConfig: { prebuiltVoiceConfig: { voiceName: (vo[ch.who[0]] || {}).voice || 'Kore' } } };
+    let r = ttsCall_(key, models, text, speech);
+    if (r.b64) { const b = Utilities.base64Decode(r.b64), rt = +((r.mime.match(/rate=(\d+)/) || [])[1] || 24000), secs = b.length / (rt * 2), w = ch.lines.reduce((t, l) => t + String(l[1]).split(/\s+/).length, 0);
+      if ((secs < w / 5 || secs > w / 0.8 + 4) && ttsCount_().n < 8) { const r2 = ttsCall_(key, [r.m], text, speech); if (r2.b64) r = r2; } } // length check: remake once
+    if (!r.b64) { err = r.err; break; }
+    used = r.m; rate = +((r.mime.match(/rate=(\d+)/) || [])[1] || 24000);
+    const b = Utilities.base64Decode(r.b64); if (pcm.length) for (let i = 0; i < Math.round(rate * 0.5) * 2; i++) pcm.push(0); // half a second between parts
+    pcm = pcm.concat(b);
+  }
+  if (err || !pcm.length) { L.audioError = err || 'no audio'; L.tries = (L.tries || 0) + 1; write_(data); return { error: 'tts', detail: L.audioError }; }
+  ttsCount_('job'); P.setProperty('TTS_MODEL', used);
+  const f = DriveApp.getFolderById(IDS.lessons).createFile(Utilities.newBlob(wav_(pcm, rate), 'audio/wav', g.code + ' S' + n + ' - ' + kind + ' - ' + (L.title || 'audio') + '.wav'));
   try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { }
   if (L.audioFileId) try { DriveApp.getFileById(L.audioFileId).setTrashed(true); } catch (e) { }
-  L.audioFileId = f.getId(); L.audioAt = new Date().toISOString(); L.secs = Math.round(bytes.length / (rate * 2)); delete L.audioError; delete L.tries;
-  log_(data, manual ? 'app' : 'auto', [{ type: 'tts', group: g.id, n: n }]); write_(data);
+  L.audioFileId = f.getId(); L.audioAt = new Date().toISOString(); L.secs = Math.round(pcm.length / (rate * 2)); L.words = words; delete L.audioError; delete L.tries;
+  log_(data, manual ? 'app' : 'auto', [{ type: 'tts', group: g.id, n: n, note: kind }]); write_(data);
   return { ok: true, fileId: f.getId(), secs: L.secs, data: manual ? data : undefined };
 }

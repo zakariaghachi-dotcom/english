@@ -118,7 +118,7 @@ function neighbourPairs(g) {
 
 /* ---------- class mode: steps + 10-second attendance grid (inside Live class) ---------- */
 function classSteps(g, s, L) {
-  const st = [['att', 'Attendance', 'users'], ['lesson', 'Lesson', 'presentation'], ['exit', 'Exit ticket', 'list-check'], ['end', 'Report & fiche', 'clipboard-check']], cur = L.step || 'att';
+  const st = [['att', 'Attendance', 'users'], ['lesson', 'Lesson', 'presentation'], ['exit', 'Exit ticket', 'list-check'], ['end', 'Report & lesson plan', 'clipboard-check']], cur = L.step || 'att';
   return `<div class="flow">${st.map(([k, l, i], n) => `<button class="${cur === k ? 'on' : ''} ${st.findIndex(x => x[0] === cur) > n ? 'past' : ''}" data-act="cstep" data-v="${k}"><em>${n + 1}</em>${ic(i)} ${l}</button>`).join('')}</div>`;
 }
 function attGrid(g, s, L) {

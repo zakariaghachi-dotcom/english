@@ -43,7 +43,7 @@ function examHtml(g, a, v, teacher) {
   const p = a.paper; if (!p) return '';
   const { secs, key } = versionOf(a, v), e = etabOf(g), plan = p.plan, n = OMR.nQ(plan), max = OMR.maxOf(plan);
   return `<div class="exam"><div class="exhead"><img src="icons/ofppt.png" alt="" class="exlogo"><div><b>Office de la Formation Professionnelle et de la Promotion du Travail</b><br>${esc(e.dr || 'Direction Régionale')} · ${esc(e.name)}</div><div class="exbadge">${esc(a.type)} · Version ${v}${teacher ? ' · KEY' : ''}</div></div>
-    <table class="exinfo"><tr><td>Filière / Groupe : <b>${esc(g.filiere)} · ${esc(g.code)}</b></td><td>Module : <b>${esc(g.module)}</b></td></tr><tr><td>Date : ${esc(fmtFr(a.plannedDate) || '')}</td><td>Durée : ${a.type === 'EFM' ? '2 h' : '60 min'} · Barème : /${fmtPts(max)} · ${n} questions (${fmtPts(plan.pts)} pt)${plan.writing ? ` + writing /${plan.writing}` : ''}</td></tr><tr><td>Nom et prénom : ______________________</td><td>Answer on the answer sheet (fill the circle completely)</td></tr></table>
+    <table class="exinfo"><tr><td>Field / Group: <b>${esc(g.filiere)} · ${esc(g.code)}</b></td><td>Module: <b>${esc(g.module)}</b></td></tr><tr><td>Date: ${esc(fmtS(a.plannedDate) || '')}</td><td>Time: ${a.type === 'EFM' ? '2 h' : '60 min'} · Marked out of: /${fmtPts(max)} · ${n} questions (${fmtPts(plan.pts)} pt)${plan.writing ? ` + writing /${plan.writing}` : ''}</td></tr><tr><td>Full name: ______________________</td><td>Answer on the answer sheet (fill the circle completely)</td></tr></table>
     ${secs.map(sec => `<h3>${OMR.SKILL_NAME[sec.k]} <span class="muted">(${sec.need} questions)</span></h3>${sec.k === 'reading' && a.reading ? `<div class="extext"><b>${esc(a.reading.title)}</b><p>${esc(a.reading.text).replace(/\n\n/g, '</p><p>')}</p></div>` : ''}
       ${sec.items.length < sec.need ? `<p class="warnbox">${sec.need - sec.items.length} question(s) still missing for this part${sec.k === 'reading' ? ' (Claude writes the reading text with its questions)' : ' in the question bank'}.</p>` : ''}
       ${sec.items.some(q => q.fixed) ? '<p class="extip">True (T), False (F) or Doesn’t say (DS)?</p>' : ''}
@@ -66,7 +66,7 @@ function bankCard(g, a) {
     <button data-act="ask" data-t="${esc(`${g.code} ${a.type}: make the final PDFs (papers A/B with the official header, keys, answer sheets, PV) from the paper in the app`)}" data-g="${esc(g.id)}">${ic('pdf')} PDFs + PV from Claude</button></div>`);
 }
 function sheetInfo(g, a, s) {
-  const e = etabOf(g); return { etab: e.name, dr: e.dr, test: a.type, date: fmtFr(a.plannedDate) || '', name: s ? s.name : '', no: s ? roster(g).indexOf(s) + 1 : 0, group: g.code, module: `${g.module}${g.filiere ? ' · ' + g.filiere.replace(/\s*\(.*\)/, '') : ''}`.slice(0, 58), trainer: DATA.trainer.nom || '', logo: 'icons/ofppt.png', spare: !s };
+  const e = etabOf(g); return { etab: e.name, dr: e.dr, test: a.type, date: fmtS(a.plannedDate) || '', name: s ? s.name : '', no: s ? roster(g).indexOf(s) + 1 : 0, group: g.code, module: `${g.module}${g.filiere ? ' · ' + g.filiere.replace(/\s*\(.*\)/, '') : ''}`.slice(0, 58), trainer: DATA.trainer.nom || '', logo: 'icons/ofppt.png', spare: !s };
 }
 function vSheets(g, a) {
   if (!a) return empty('Unknown test.');

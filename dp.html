@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#14484E"><meta name="robots" content="noindex">
-<title>Suivi des groupes d'anglais</title><link rel="icon" href="icons/icon-192.png">
+<title>English groups · follow-up</title><link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
 <style>
 :root{--bg:#EEF4F7;--card:#fff;--ink:#14233A;--faint:#6B7A8C;--tint:#E3EEF1;--teal:#0F7B7B;--line:#E2EAEE;--ok:#2E8B57;--warn:#D9822B;--bad:#C0392B}
@@ -19,37 +19,37 @@
 </style>
 </head>
 <body>
-<div class="wrap" id="app"><div class="card">Chargement…</div></div>
+<div class="wrap" id="app"><div class="card">Loading…</div></div>
 <script>
 'use strict';
-/* Page de suivi en lecture seule pour le Directeur Pédagogique : dp.html#a=<script>&t=<jeton>. Les données viennent du script, rien n'est stocké ici. */
+/* Read-only follow-up page for the Head of Training: dp.html#a=<script>&t=<token>. Data comes from the script; nothing is stored here. */
 const $ = s => document.querySelector(s), esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const H = new URLSearchParams(location.hash.slice(1)), api = H.get('a'), tok = H.get('t');
-const fr = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
-const note = (v, max) => v == null ? '—' : `<span class="${v >= max / 2 ? 'ok' : 'bad'}">${String(v).replace('.', ',')}</span>`;
+const fr = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
+const note = (v, max) => v == null ? '—' : `<span class="${v >= max / 2 ? 'ok' : 'bad'}">${String(v)}</span>`;
 let D = null, sel = {};
 function group(g, i) {
   const done = g.seances.filter(s => s.realisee).length, pc = g.heuresPrevues ? Math.min(100, Math.round(g.heuresRealisees / g.heuresPrevues * 100)) : 0, v = sel[i] || 'prog';
-  const prog = `<div class="tbl"><table><tr><th>Séance</th><th>Contenu</th><th>Prévue</th><th>Réalisée</th><th>Heures</th><th>Absents</th></tr>${g.seances.map(s => `<tr><td>S${s.n}${s.distance ? '<div class="sub">à distance</div>' : ''}</td><td><b>${esc(s.titre)}</b>${s.objectif ? `<div class="sub">${esc(s.objectif)}</div>` : ''}</td><td>${fr(s.prevue)}</td><td>${s.realisee ? `<span class="ok">${fr(s.realisee)}</span>` : s.prevue && s.prevue < new Date().toISOString().slice(0, 10) ? '<span class="warn">à saisir</span>' : '—'}</td><td>${s.realisee ? s.heures + ' h' : ''}</td><td>${s.realisee ? s.absents : ''}</td></tr>`).join('')}</table></div>`;
-  const ev = `<div class="tbl"><table><tr><th>Évaluation</th><th>Forme</th><th>Prévue</th><th>Réalisée</th><th>Notes saisies</th><th>Moyenne</th></tr>${g.evaluations.map(a => `<tr><td>${esc(a.type)}</td><td>${a.format === 'Oral' ? 'Orale' : 'Écrite'}</td><td>${fr(a.prevue)}</td><td>${a.realisee ? fr(a.realisee) : '—'}</td><td>${a.notes}/${g.stagiaires.length}</td><td>${a.moyenne == null ? '—' : note(a.moyenne, a.sur) + ' / ' + a.sur}</td></tr>`).join('')}</table></div>`;
-  const st = `<div class="tbl"><table><tr><th>N°</th><th>Stagiaire</th><th>CEF</th><th>Absences</th><th>CC1 /20</th><th>CC2 /20</th><th>EFM /40</th></tr>${g.stagiaires.map((s, k) => `<tr><td>${k + 1}</td><td>${esc(s.nom)}</td><td>${esc(s.cef)}</td><td class="${s.absences >= 3 ? 'bad' : ''}">${s.absences}</td><td>${note(s.cc1, 20)}</td><td>${note(s.cc2, 20)}</td><td>${note(s.efm, 40)}</td></tr>`).join('')}</table></div>`;
-  return `<section class="card" style="--c:${esc(g.color)}"><h2>${esc(g.code)} · ${esc(g.filiere)}</h2><div class="sub">${esc(g.niveau)} · ${esc(g.module)} · ${esc(g.etab)}${g.horaire ? ' · ' + esc(g.horaire) : ''}${g.archived ? ` · module clôturé le ${fr(g.archived)}` : ''}</div>
-    <div class="kpis"><div class="kpi"><span>Heures réalisées</span><b>${g.heuresRealisees} / ${g.heuresPrevues} h</b><div class="bar"><i style="width:${pc}%"></i></div></div><div class="kpi"><span>Séances</span><b>${done} / ${g.seances.length}</b></div><div class="kpi"><span>Assiduité</span><b>${g.assiduite == null ? '—' : g.assiduite + ' %'}</b></div><div class="kpi"><span>Effectif</span><b>${g.stagiaires.length}</b></div></div>
-    <div class="tabs">${[['prog', 'Progression'], ['ev', 'Évaluations'], ['st', 'Stagiaires']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-g="${i}" data-v="${k}">${l}</button>`).join('')}</div>
+  const prog = `<div class="tbl"><table><tr><th>Session</th><th>Content</th><th>Planned</th><th>Taught</th><th>Hours</th><th>Absent</th></tr>${g.seances.map(s => `<tr><td>S${s.n}${s.distance ? '<div class="sub">online</div>' : ''}</td><td><b>${esc(s.titre)}</b>${s.objectif ? `<div class="sub">${esc(s.objectif)}</div>` : ''}</td><td>${fr(s.prevue)}</td><td>${s.realisee ? `<span class="ok">${fr(s.realisee)}</span>` : s.prevue && s.prevue < new Date().toISOString().slice(0, 10) ? '<span class="warn">to fill in</span>' : '—'}</td><td>${s.realisee ? s.heures + ' h' : ''}</td><td>${s.realisee ? s.absents : ''}</td></tr>`).join('')}</table></div>`;
+  const ev = `<div class="tbl"><table><tr><th>Assessment</th><th>Form</th><th>Planned</th><th>Done</th><th>Marks entered</th><th>Average</th></tr>${g.evaluations.map(a => `<tr><td>${esc(a.type)}</td><td>${a.format === 'Oral' ? 'Oral' : 'Written'}</td><td>${fr(a.prevue)}</td><td>${a.realisee ? fr(a.realisee) : '—'}</td><td>${a.notes}/${g.stagiaires.length}</td><td>${a.moyenne == null ? '—' : note(a.moyenne, a.sur) + ' / ' + a.sur}</td></tr>`).join('')}</table></div>`;
+  const st = `<div class="tbl"><table><tr><th>N°</th><th>Trainee</th><th>CEF</th><th>Absences</th><th>CC1 /20</th><th>CC2 /20</th><th>EFM /40</th></tr>${g.stagiaires.map((s, k) => `<tr><td>${k + 1}</td><td>${esc(s.nom)}</td><td>${esc(s.cef)}</td><td class="${s.absences >= 3 ? 'bad' : ''}">${s.absences}</td><td>${note(s.cc1, 20)}</td><td>${note(s.cc2, 20)}</td><td>${note(s.efm, 40)}</td></tr>`).join('')}</table></div>`;
+  return `<section class="card" style="--c:${esc(g.color)}"><h2>${esc(g.code)} · ${esc(g.filiere)}</h2><div class="sub">${esc(g.niveau)} · ${esc(g.module)} · ${esc(g.etab)}${g.horaire ? ' · ' + esc(g.horaire) : ''}${g.archived ? ` · module closed on ${fr(g.archived)}` : ''}</div>
+    <div class="kpis"><div class="kpi"><span>Hours taught</span><b>${g.heuresRealisees} / ${g.heuresPrevues} h</b><div class="bar"><i style="width:${pc}%"></i></div></div><div class="kpi"><span>Sessions</span><b>${done} / ${g.seances.length}</b></div><div class="kpi"><span>Attendance</span><b>${g.assiduite == null ? '—' : g.assiduite + ' %'}</b></div><div class="kpi"><span>Trainees</span><b>${g.stagiaires.length}</b></div></div>
+    <div class="tabs">${[['prog', 'Progress'], ['ev', 'Assessments'], ['st', 'Trainees']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-g="${i}" data-v="${k}">${l}</button>`).join('')}</div>
     <div class="noprint" style="margin-top:10px">${v === 'prog' ? prog : v === 'ev' ? ev : st}</div><div style="display:none" class="printonly">${prog}${ev}${st}</div></section>`;
 }
 function render() {
   if (!D) return;
-  $('#app').innerHTML = `<div class="top"><img src="icons/ofppt.png" alt="OFPPT"><div><div class="sub">Royaume du Maroc · OFPPT</div><h1>Suivi des groupes d'anglais</h1><div class="sub">Formateur : <b>${esc(D.formateur)}</b>${D.matricule ? ' · Matricule ' + esc(D.matricule) : ''} · mis à jour le ${D.updated ? new Date(D.updated).toLocaleString('fr-FR') : '—'}</div></div></div>
-  ${D.groups.map(group).join('') || '<div class="card">Aucun groupe en cours.</div>'}<p class="sub noprint">Page en lecture seule. <a href="#" onclick="print();return false">Imprimer</a></p>`;
+  $('#app').innerHTML = `<div class="top"><img src="icons/ofppt.png" alt="OFPPT"><div><div class="sub">Kingdom of Morocco · OFPPT</div><h1>English groups · follow-up</h1><div class="sub">Trainer: <b>${esc(D.formateur)}</b>${D.matricule ? ' · Staff number ' + esc(D.matricule) : ''} · updated ${D.updated ? new Date(D.updated).toLocaleString('en-GB') : '—'}</div></div></div>
+  ${D.groups.map(group).join('') || '<div class="card">No group at the moment.</div>'}<p class="sub noprint">Read-only page. <a href="#" onclick="print();return false">Print</a></p>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; sel[b.dataset.g] = b.dataset.v; render(); });
 addEventListener('beforeprint', () => document.querySelectorAll('.printonly').forEach(x => x.style.display = 'block'));
 addEventListener('afterprint', () => document.querySelectorAll('.printonly').forEach(x => x.style.display = 'none'));
 (async () => {
-  if (!api || !tok) { $('#app').innerHTML = '<div class="card">Lien incomplet. Demandez le lien au formateur.</div>'; return; }
+  if (!api || !tok) { $('#app').innerHTML = '<div class="card">Incomplete link. Ask the trainer for the link.</div>'; return; }
   try { const r = await (await fetch(`${api}?${new URLSearchParams({ action: 'dp', t: tok })}`)).json(); if (r.error) throw r.error; D = r; render(); }
-  catch (e) { $('#app').innerHTML = `<div class="card">${e === 'link' ? 'Ce lien n\'est plus actif. Demandez un nouveau lien au formateur.' : 'Connexion impossible. Réessayez plus tard.'}</div>`; }
+  catch (e) { $('#app').innerHTML = `<div class="card">${e === 'link' ? 'This link is no longer active. Ask the trainer for a new one.' : 'Cannot connect. Please try again later.'}</div>`; }
 })();
 </script>
 </body>

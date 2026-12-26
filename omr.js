@@ -111,7 +111,7 @@ const OMR = (() => {
     const qmax = nQ(plan) * plan.pts, f = v => (Math.round(v * 100) / 100).toString().replace('.', ',');
     if (plan.writing) { p.push(sb(19, 26, 'QUESTIONS', `${res ? f(res.mcq) : ''} / ${f(qmax)}`) + sb(48, 26, 'WRITING', `${res && res.w != null ? f(res.w) : ''} / ${plan.writing}`) + sb(77, 32, 'TOTAL', `${res ? f(res.total) : ''} / ${f(max)}`, true)); }
     else p.push(sb(19, 32, 'TOTAL', `${res ? f(res.total) : ''} / ${f(max)}`, true));
-    p.push(txt(191, 278, 'Formateur : ', { s: 3, a: 'end', c: INK }).replace('>Formateur : <', `>Formateur : <tspan font-weight="800">${e(info.trainer)}</tspan><`));
+    p.push(txt(191, 278, 'Trainer: ', { s: 3, a: 'end', c: INK }).replace('>Trainer: <', `>Trainer: <tspan font-weight="800">${e(info.trainer)}</tspan><`));
     p.push(txt(191, 282.4, `${nQ(plan)} questions × ${String(plan.pts).replace('.', ',')} pt${plan.writing ? ` + writing ${plan.writing} pts` : ''} · scanned with OFPPT Hub`, { s: 2.3, c: G, a: 'end' }));
     p.push('</svg>');
     return p.join('');

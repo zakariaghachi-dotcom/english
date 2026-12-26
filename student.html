@@ -94,6 +94,10 @@ h1,h2,h3,.otscore,.kpi b,.tbrand b{font-family:Montserrat,Inter,system-ui,sans-s
 button.primary,a.btn.primary,.btn.primary{background:linear-gradient(180deg,#169393,#0E7272)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 16px -8px rgba(15,123,123,.7)}
 .otcard.live{border:2px solid var(--orange)!important}.otcode,.badge.warn{}
 @media (min-width:900px){.tabs{background:linear-gradient(175deg,#1D6468,#14484E 60%,#0E3439)!important;color:#fff}.tabs button{color:rgba(255,255,255,.8)!important;background:transparent}.tabs button.on{background:rgba(255,255,255,.16)!important;color:#fff!important}.tbrand{color:#fff}.tbrand span{color:rgba(255,255,255,.65)!important}}
+.vid{position:relative;padding-top:56.25%;border-radius:14px;overflow:hidden;background:#000;margin:8px 0}.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.pwords{display:grid;gap:8px;margin-top:8px}.pw{border:1px solid var(--line,#E2EAEE);border-radius:12px;padding:8px 10px}.pw .fr{float:right;font-size:12px;font-weight:700;color:var(--teal);cursor:pointer}.pw .fr span{display:none;margin-left:6px;color:#17323A;font-weight:500}.pw .fr.on span{display:inline}
+.slipf{display:grid;gap:6px;margin-top:8px;background:#FFFDF6;border:1px solid #E9DFC0;border-radius:12px;padding:10px}.slipf label{display:flex;gap:8px;align-items:center}.slipf label span{width:90px;font-weight:700;font-size:13px;color:#6B5A2D}.slipf input{flex:1}
+.objc{border-left:5px solid #F07A49}.dmodes{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.dlines p.on,.rtext span.on{background:#FFF1E6;border-radius:6px}.rtext{line-height:1.8}
 </style>
 </head>
 <body>
@@ -164,12 +168,14 @@ function myMarks() {
 function todoList() {
   const out = [], next = D.sessions.find(s => !s.done), last = D.sessions.filter(s => s.done).slice(-1)[0];
   for (const s of D.sessions.filter(x => x.hw && x.hw.open && !x.hwSub)) { const late = s.hw.due && today() > s.hw.due; out.push([late ? 'o' : '', 'clip', `Homework S${s.n}`, late ? 'Late — do it now' : s.hw.due ? 'Before ' + fmt(s.hw.due) : 'To do', `data-hw="${s.n}"`]); }
+  for (const s of D.sessions.filter(x => x.prepPack && !x.done && !x.prepSub && x.prepPack.open !== false)) out.unshift(['o', 'book', `Prep pack S${s.n}: before the session`, `${(s.prepPack.words || []).length ? s.prepPack.words.length + ' words · ' : ''}${s.prepPack.video ? 'a video · ' : ''}${(s.prepPack.items || []).length} question${(s.prepPack.items || []).length > 1 ? 's' : ''} · ${fmt(s.date)}`, `data-hw="${s.n}" data-src="prep"`]);
+  for (const s of D.sessions.filter(x => x.check && x.check.open && !x.checkSub)) out.unshift(['o', 'target', `S${s.n}: today's objective check`, 'At the end of the session, when your teacher says so', `data-hw="${s.n}" data-src="check"`]);
   if (last && !(D.fbDone || []).includes(last.n) && !LS.get('st.fb.' + D.group.id + '.' + last.n)) out.push(['', 'smile', `S${last.n}: how was the lesson?`, 'One minute · anonymous', `data-lesson="${last.n}"`]);
   const t = D.tests.find(x => !x.mark && x.date && x.date >= today()); if (t && t.topic) out.push(['o', 'target', `${t.type} oral: prepare your topic`, `${t.topic.t} · ${fmt(t.date)}`, 'data-tab="me"']);
   const due = D.sessions.some(s => s.done) ? dueCards().length : 0; if (due) out.push(['', 'cards', `${due} words to revise`, 'Flashcards · 3 minutes', 'data-pm="cards" data-tab="practice"']);
   for (const s of D.sessions.filter(x => x.done && x.absent && !(D.catchup || []).includes(x.n) && (x.summary || x.recap))) out.push(['o', 'redo', `Catch up S${s.n}: you were absent`, `${s.title} · 10 minutes`, `data-catch="${s.n}"`]);
   if (D.group.waLink && !LS.get('st.wajoin.' + D.group.id)) out.push(['', 'wa', 'Join the class WhatsApp group', 'Messages from your teacher and the class', 'data-wajoin']);
-  { const t = (D.tests || []).find(x => x.speakGrid && !x.mark); if (t) { const steps = (t.after || 7) >= 7 ? TALK8 : TALK6, i = Math.min(D.sessions.filter(s => s.done).length, steps.length - 1); out.push(['o', 'mic', 'My presentation: ' + steps[i], t.topic ? 'Topic: ' + t.topic.t : 'Topic given in class', 'data-tab="me"']); } }
+  { const t = (D.tests || []).find(x => x.speakGrid && !x.mark); if (t) { const steps = projSteps((t.after || 14) - 1), i = Math.min(D.sessions.filter(s => s.done).length, steps.length - 1); out.push(['o', 'mic', 'My presentation: ' + steps[i], t.topic ? 'Topic: ' + t.topic.t : 'Topic given in class', 'data-tab="me"']); } }
   if (!D.trainee.tel) out.push(['', 'phone', 'Add your WhatsApp number', 'For class messages from your teacher', 'data-tab="me"']);
   if (next && next.online && next.teams && next.date >= today() && next.date <= new Date(Date.now() + 864e5 + 36e5).toISOString().slice(0, 10)) out.unshift(['o', 'video', `${next.date === today() ? 'Today' : 'Tomorrow'}: online class on Teams`, 'Join with your full name · tap to open', `data-teams="${esc(next.teams)}"`]);
   if (next && next.date === today()) out.push(['o', 'bolt', 'Live quiz in class', 'Tap when your teacher says so', 'data-live']);
@@ -192,6 +198,7 @@ function vHome() {
   ${test ? `<h2>Next test</h2><div class="card"><button class="todo" data-tab="me"><span class="ti o">${si('target')}</span><span class="tt"><b>${esc(test.type)} · ${test.format === 'Oral' ? 'Oral presentation' : 'Written test'}</b><span class="sub">${esc(fmt(test.date))} · covers ${esc(test.covers)}</span></span><span class="chev">${si('chev')}</span></button></div>` : ''}
   <button data-live style="width:100%;margin-top:14px;padding:12px;display:flex;justify-content:center;gap:8px;align-items:center">${si('bolt')} Join the live quiz</button></div></div>`;
 }
+function rulesCard() { const R = D.rules || []; return R.length ? `<div class="card"><b>Our class rules</b><ol>${R.map(r => `<li>${esc(r)}</li>`).join('')}</ol></div>` : ''; }
 function vMe() {
   const tests = D.tests.map(t => `<div class="row"><span class="n" style="font-size:12px">${esc(t.type)}</span><span class="t"><b>${t.format === 'Oral' ? 'Oral presentation' : 'Written test'}</b><div class="sub">${esc(fmt(t.date))} · covers ${esc(t.covers)}</div>
     ${t.writing ? `<details style="margin-top:6px"><summary class="sub"><b>Writing /${nf(t.writing)}: how it is marked</b></summary>${gridHtml(t.writing)}</details>` : ''}${t.online ? '<div><span class="badge">Online test</span></div>' : ''}
@@ -202,7 +209,7 @@ function vMe() {
   ${D.badges.length ? `<h2>My badges</h2><div class="card">${D.badges.map(b => `<span class="badge ok" style="margin:3px">${si('star', 'ico')} ${esc(BADGE[b] || b)}</span>`).join('')}</div>` : ''}
   <h2>My WhatsApp number</h2><div class="card"><form id="telf"><p class="sub" style="margin-top:0">${D.trainee.tel ? 'Saved: <b>' + esc(D.trainee.tel) + '</b>. You can change it.' : 'Add your number so your teacher can send you class messages (homework, tests, absences). Only your teacher sees it.'}</p><input class="plain" id="telin" type="tel" inputmode="tel" placeholder="06 12 34 56 78" value="${esc(D.trainee.tel || '')}"><button class="primary" style="width:100%;margin-top:8px">${D.trainee.tel ? 'Update my number' : 'Save my number'}</button></form></div>
   ${D.teacherWa ? `<h2>My teacher on WhatsApp</h2><div class="card"><p class="sub" style="margin-top:0">Write to your teacher with the WhatsApp username <b>${esc(D.teacherWa)}</b> (no phone number needed).</p><a class="btn primary" style="display:flex;justify-content:center;gap:8px;align-items:center" href="${esc(waUrl())}" target="_blank" rel="noopener">${si('wa')} Message ${esc(D.teacherWa)}</a>${D.group.waLink ? `<a class="btn" style="display:flex;justify-content:center;gap:8px;align-items:center;margin-top:8px" href="${esc(D.group.waLink)}" target="_blank" rel="noopener" data-wajoin>${si('wa')} Class WhatsApp group</a>` : ''}</div>` : ''}
-  ${talkCard()}
+  ${talkCard()}${rulesCard()}
   ${myTalks()}
   <h2>Ask my teacher</h2><div class="card"><form id="askf"><textarea id="askt" placeholder="Your question about the lessons, homework or tests…" style="min-height:90px"></textarea><button class="primary" style="width:100%;margin-top:8px">Send my question</button></form>
     ${(D.questions || []).slice().reverse().map(q => `<div class="qa"><div><b>Me:</b> ${esc(q.text)}</div><div class="a">${q.answer ? '<b>Teacher:</b> ' + esc(q.answer) : '<span class="sub">Waiting for an answer…</span>'}</div></div>`).join('')}</div>
@@ -239,9 +246,12 @@ function reactCard(s) {
 function vLesson(s) {
   const v = (s.recap || {}).vocab || [], g = (s.summary || {}).grammar || ((s.recap || {}).grammar ? { title: s.recap.grammar } : null);
   return `${backBar('My lessons')}<div class="hero"><div class="sub">S${s.n} · ${esc(fmt(s.date))}${s.absent ? ' · you were absent' : ''}</div><h1>${esc(s.title)}</h1>${s.objective ? `<div class="sub">${esc(s.objective)}</div>` : ''}</div>
-  <div class="lacts"><button class="tile" data-sum="${s.n}"><span class="ti">${si('book')}</span><span><b>Summary</b><span class="sub">Read · download PDF</span></span></button>${s.hw ? `<button class="tile" data-hw="${s.n}"><span class="ti ${s.hwSub ? '' : 'o'}">${si('clip')}</span><span><b>Homework</b><span class="sub">${s.hwSub ? `Done · ${s.hwSub.score}/${s.hwSub.max}` : s.hw.open ? (s.hw.due ? 'Before ' + esc(fmt(s.hw.due)) : 'To do') : 'Closed'}</span></span></button>` : ''}</div>
+  <div class="lacts"><button class="tile" data-sum="${s.n}"><span class="ti">${si('book')}</span><span><b>Summary</b><span class="sub">Read · download PDF</span></span></button>${s.prepPack ? `<button class="tile" data-hw="${s.n}" data-src="prep"><span class="ti ${s.prepSub ? '' : 'o'}">${si('book')}</span><span><b>Prep pack</b><span class="sub">${s.prepSub ? `Done · ${s.prepSub.score}/${s.prepSub.max}` : 'Before the session'}</span></span></button>` : ''}${s.check && (s.check.open || s.checkSub) ? `<button class="tile" data-hw="${s.n}" data-src="check"><span class="ti ${s.checkSub ? '' : 'o'}">${si('target')}</span><span><b>Objective check</b><span class="sub">${s.checkSub ? (s.checkSub.pass ? 'Reached ✓' : 'Not yet') : 'To do in class'}</span></span></button>` : ''}${s.hw ? `<button class="tile" data-hw="${s.n}"><span class="ti ${s.hwSub ? '' : 'o'}">${si('clip')}</span><span><b>Homework</b><span class="sub">${s.hwSub ? `Done · ${s.hwSub.score}/${s.hwSub.max}` : s.hw.open ? (s.hw.due ? 'Before ' + esc(fmt(s.hw.due)) : 'To do') : 'Closed'}</span></span></button>` : ''}</div>
   ${reactCard(s)}
   ${s.listening ? listenBlock(s) : ''}
+  ${s.video && s.video.url ? `<h2>Video</h2><div class="card">${videoBox(s.video)}${(s.video.qs || []).map((q, i) => `<div class="qa"><div><b>${i + 1}. ${esc(q.q)}</b></div><button class="small" data-lans>Show the answer</button><div class="a" hidden>${esc(q.a || '')}</div></div>`).join('')}</div>` : ''}
+  ${s.dialogue ? dialogueBlock(s) : ''}
+  ${s.reading ? readingBlock(s) : ''}
   ${v.length ? `<h2>Key words <span class="sub">· tap to see the French</span></h2><div class="voc">${v.map(x => `<div class="flip" data-flip><div class="vt"><b>${esc(x.term)}</b><button class="say" data-sayw="${esc(x.term)}" aria-label="Listen">${si('vol', 'ico sm')}</button></div><div class="fr">${esc(x.fr)}${x.ex ? `<div class="ex">${esc(x.ex)}</div>` : ''}</div></div>`).join('')}</div>` : ''}
   ${g ? `<h2>Grammar</h2><div class="card"><b>${esc(g.title)}</b>${g.rule ? `<p style="margin:6px 0">${esc(g.rule)}</p>` : ''}${(g.examples || []).slice(0, 3).map(x => `<div class="ex">${esc(x)}</div>`).join('')}<button data-sum="${s.n}" style="margin-top:10px">See the full summary ${si('chev', 'ico sm')}</button></div>` : ''}
   ${(s.recap || {}).homework ? `<h2>Homework from class</h2><div class="card">${esc(s.recap.homework)}</div>` : ''}`;
@@ -263,15 +273,26 @@ const KIND = { vocab: 'Vocabulary', grammar: 'Grammar', functions: 'Useful langu
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 function hwState(s) { if (s.hwSub) return ['ok', `Done · ${s.hwSub.score}/${s.hwSub.max}`]; if (!s.hw.open) return ['', 'Closed']; if (s.hw.due && today() > s.hw.due) return ['bad', 'Late · do it now']; return ['warn', s.hw.due ? `To do · by ${fmt(s.hw.due)}` : 'To do']; }
 function vHomework() {
-  const list = D.sessions.filter(s => s.hw).slice().reverse();
-  return `<h1>Homework</h1><p class="sub">A short quiz after each session: words, grammar, useful language, listening and writing. One try — your teacher sees your result.</p>
+  const list = D.sessions.filter(s => s.hw).slice().reverse(), preps = D.sessions.filter(s => s.prepPack && (!s.done || s.prepSub));
+  return `<h1>Homework</h1><p class="sub">Prep packs come before a session (words, a short sheet, sometimes a video, a few questions). Homework comes after. One try — your teacher sees your result.</p>
+  ${preps.map(s => `<div class="card hwrow"><span class="t"><div class="sub">S${s.n} · prep pack · before ${esc(fmt(s.date))}</div><b>${esc(s.prepPack.title || s.title)}</b><div><span class="badge ${s.prepSub ? 'ok' : 'warn'}">${s.prepSub ? `Done · ${s.prepSub.score}/${s.prepSub.max}` : 'To do'}</span></div></span><button class="${s.prepSub ? '' : 'primary'}" data-hw="${s.n}" data-src="prep">${s.prepSub ? 'See' : 'Start'}</button></div>`).join('')}
   ${list.map(s => { const [c, l] = hwState(s); return `<div class="card hwrow"><span class="t"><div class="sub">S${s.n}</div><b>${esc(s.hw.title || s.title)}</b><div><span class="badge ${c}">${esc(l)}</span></div></span>${s.hwSub ? `<button data-hw="${s.n}">See</button>` : s.hw.open ? `<button class="primary" data-hw="${s.n}">Start</button>` : ''}</div>`; }).join('') || '<div class="card sub">Homework appears here after each session.</div>'}`;
 }
 function say(text, slow) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-GB'; u.rate = slow ? 0.7 : 0.95; const v = speechSynthesis.getVoices().find(x => /^en(-|_)GB/i.test(x.lang)) || speechSynthesis.getVoices().find(x => /^en/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch { alert('Audio is not available on this phone.'); } }
 const words = t => (String(t || '').trim().match(/\S+/g) || []).length;
+const HK = { hw: ['hw', 'hwSub'], prep: ['prepPack', 'prepSub'], check: ['check', 'checkSub'] };
+const ytId = u => (String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/) || [])[1];
+function videoBox(v) { const id = ytId(v.url); if (!id) return v.url ? `<a class="btn" href="${esc(v.url)}" target="_blank" rel="noopener">▶ Watch the video</a>` : '';
+  return `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0${v.start ? '&start=' + v.start : ''}${v.end ? '&end=' + v.end : ''}" title="${esc(v.title || 'Video')}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>${v.title ? `<div class="sub">${esc(v.title)}</div>` : ''}`; }
+function prepIntro(p) {
+  return `${p.video && p.video.url ? `<div class="card"><b>1 · Watch</b>${videoBox(p.video)}</div>` : ''}
+  ${(p.words || []).length ? `<div class="card"><b>${p.video && p.video.url ? '2' : '1'} · Learn the words</b><p class="sub">Tap a word to hear it. Tap “FR” to check the meaning.</p><div class="pwords">${p.words.map(w => `<div class="pw"><button class="plain" data-sayw="${esc(w.w)}">🔊 <b>${esc(w.w)}</b></button><span class="fr" data-flip>FR<span>${esc(w.fr || '')}</span></span>${w.ex ? `<div class="sub">${esc(w.ex)}</div>` : ''}</div>`).join('')}</div></div>` : ''}
+  ${p.sheet ? `<div class="card"><b>${esc(p.sheet.title || 'Short sheet')}</b>${p.sheet.rule ? `<p>${esc(p.sheet.rule)}</p>` : ''}${(p.sheet.examples || []).length ? `<ul>${p.sheet.examples.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>` : ''}
+  <p class="sub">Then answer the questions below. Your teacher starts the next session from your answers.</p>`;
+}
 function vDoHw(s) {
-  const hw = s.hw, done = !!s.hwSub, key = `st.hw.${D.group.id}.${s.n}`, A = done ? (s.hwSub.ans || []) : (view.ans = view.ans || LS.get(key, []));
-  const res = done ? s.hwSub : null;
+  const src = view.src || 'hw', [hk, sk] = HK[src], hw = s[hk], sub = s[sk], done = !!sub, key = `st.${src}.${D.group.id}.${s.n}`, A = done ? (sub.ans || []) : (view.ans = view.ans || LS.get(key, []));
+  const res = done ? sub : null;
   const mark = (i, j) => res && res.marks ? (j == null ? res.marks[i] : (res.marks[i] || [])[j]) : null;
   const opts = (q, o, c, i, j, a) => o.map((x, k) => { const sel = +a === k && a !== undefined && a !== null && a !== ''; const cls = done ? (k === c ? 'ok' : sel ? 'no' : '') : sel ? 'sel' : '';
     return `<button class="opt ${cls}" ${done ? 'disabled' : ''} data-ans="${i}" ${j != null ? `data-sub="${j}"` : ''} data-v="${k}">${'ABC'[k]}. ${esc(x)}</button>`; }).join('');
@@ -286,11 +307,15 @@ function vDoHw(s) {
       ${done ? `<div class="why">${res.wMark != null ? `<span class="badge ok">Teacher's mark: ${res.wMark}/${res.wMax || it.pts || ''}</span> ${esc(res.wNote || '')}` : 'Your teacher will listen and mark it.'}</div>` : ''}</div>`;
     if (it.t === 'write') return `<div class="item">${head}<div class="q">${esc(it.prompt)}</div><div class="sub">At least ${it.min || 40} words${it.pts ? ` · ${it.pts} points` : ''}</div>${a && typeof a === 'object' ? `<div class="badge ok">📷 Photo of my writing ${done ? 'sent' : 'ready'}</div>${done ? '' : ` <button data-unphoto="${i}">Remove</button>`}` : `<textarea data-write="${i}" ${done ? 'disabled' : ''}>${esc(a || '')}</textarea><div class="sub" id="wc${i}">${words(a)} words</div>${done ? '' : `<label class="btn" style="display:inline-block;margin-top:6px">📷 Or send a photo of my writing<input type="file" accept="image/*" capture="environment" data-photo="${i}" hidden></label>`}`}
       ${done ? `<div class="why">${res.wMark != null ? `<span class="badge ok">Teacher's mark: ${res.wMark}/${res.wMax || it.pts || ''}</span> ${esc(res.wNote || '')}` : 'Your teacher will mark your writing.'}</div>` : ''}</div>`;
+    if (it.t === 'slip') return `<div class="item">${head}<div class="q">${esc(it.q || 'Listen and complete the message slip.')}</div><div class="listen">${it.audio ? `<audio controls preload="none" src="https://drive.google.com/uc?export=download&id=${esc(it.audio)}" style="width:100%"></audio>` : `<button data-say="${i}">▶ Listen</button><button data-say="${i}" data-slow>▶ Slowly</button>`}</div>
+      <div class="slipf">${(it.fields || []).map((f, j) => `<label><span>${esc(f.l)}</span><input class="plain" data-slip="${i}" data-f="${j}" value="${esc((a || [])[j] || '')}" ${done ? 'disabled' : ''} autocomplete="off"></label>${done ? `<div class="why"><span class="badge ${(mark(i) || [])[j] ? 'ok' : 'bad'}">${(mark(i) || [])[j] ? 'Right' : 'Answer: ' + esc((f.a || [])[0] || '')}</span></div>` : ''}`).join('')}</div>${done && it.text ? `<details><summary class="sub">Show the text</summary><p>${esc(it.text)}</p></details>` : ''}</div>`;
     return ''; }).join('');
-  return `${backBar()}<div class="sub">S${s.n} · Homework${hw.due ? ` · by ${esc(fmt(hw.due))}` : ''}</div><h1>${esc(hw.title || s.title)}</h1>
-  ${done ? `<div class="card center"><div class="sub">Your score${res.late ? ' (late)' : ''}</div><div style="font-size:44px;font-weight:800;color:var(--teal)">${res.score}/${res.max}</div>${res.wMax ? `<div class="sub">+ teacher's part ${res.wMark != null ? res.wMark : '…'}/${res.wMax}</div>` : ''}</div>` : ''}
+  const intro = src === 'prep' ? prepIntro(hw) : src === 'check' ? `<div class="card objc"><div class="sub">Today's objective</div><b>${esc(hw.objective || s.objective || '')}</b>${hw.pass ? `<div class="sub">Reached with at least ${hw.pass.min} / ${hw.pass.of} correct.</div>` : ''}</div>` : '';
+  const label = src === 'prep' ? 'Prep pack · before the session' : src === 'check' ? 'Objective check · end of the session' : 'Homework';
+  return `${backBar()}<div class="sub">S${s.n} · ${label}${hw.due ? ` · by ${esc(fmt(hw.due))}` : ''}</div><h1>${esc(hw.title || s.title)}</h1>${intro}
+  ${done ? `<div class="card center"><div class="sub">Your score${res.late ? ' (late)' : ''}</div><div style="font-size:44px;font-weight:800;color:var(--teal)">${res.score}/${res.max}</div>${src === 'check' ? `<div class="badge ${res.pass ? 'ok' : 'warn'}">${res.pass ? 'Objective reached ✓' : 'Not yet — you get a short catch-up with the next prep pack'}</div>` : ''}${res.wMax ? `<div class="sub">+ teacher's part ${res.wMark != null ? res.wMark : '…'}/${res.wMax}</div>` : ''}</div>` : ''}
   <div class="card">${items}</div>
-  ${done ? '' : `<div class="sticky"><button class="primary" data-submit="${s.n}" style="width:100%;padding:14px" ${busy ? 'disabled' : ''}>${busy ? 'Sending…' : 'Send my homework'}</button></div>`}`;
+  ${done ? '' : `<div class="sticky"><button class="primary" data-submit="${s.n}" style="width:100%;padding:14px" ${busy ? 'disabled' : ''}>${busy ? 'Sending…' : src === 'prep' ? 'Send my prep check' : src === 'check' ? 'Send my answers' : 'Send my homework'}</button></div>`}`;
 }
 /* ---------- flashcards (Leitner boxes on this phone; progress sent to the teacher once a day) ---------- */
 const fcKey = () => `st.fc.${D && D.group.id}`;
@@ -349,12 +374,12 @@ function vLive() {
     ${!s.open ? `<p style="font-size:18px">${mine == null ? 'Too late!' : mine === L.correct ? '✓ Right!' : '✗ Not this time'}</p>` : mine != null ? '<p class="sub">Answer sent. Wait for the others…</p>' : ''}</div>`;
 }
 async function submitHw(n) {
-  const s = D.sessions.find(x => x.n === n), A = view.ans || [], miss = s.hw.items.map((it, i) => { const a = A[i]; if (it.t === 'speak') return !(a && a.audio); if (it.t === 'write') return !(a && typeof a === 'object') && words(a) < Math.min(10, it.min || 40); if (it.t === 'listen') return (it.qs || []).some((x, j) => (a || [])[j] == null); return a == null || a === ''; }).filter(Boolean).length;
-  if (!confirm(miss ? `${miss} question(s) are not answered. Send anyway? You cannot change it after.` : 'Send your homework? You cannot change it after.')) return;
+  const src = view.src || 'hw', [hk, sk] = HK[src], s = D.sessions.find(x => x.n === n), A = view.ans || [], miss = s[hk].items.map((it, i) => { const a = A[i]; if (it.t === 'speak') return !(a && a.audio); if (it.t === 'write') return !(a && typeof a === 'object') && words(a) < Math.min(10, it.min || 40); if (it.t === 'slip') return !(a || []).filter(Boolean).length; if (it.t === 'listen') return (it.qs || []).some((x, j) => (a || [])[j] == null); return a == null || a === ''; }).filter(Boolean).length;
+  if (!confirm(miss ? `${miss} question(s) are not answered. Send anyway? You cannot change it after.` : 'Send it? You cannot change it after.')) return;
   busy = true; render();
-  try { const id = LS.get('st.id', {}), r = await (await fetch(LS.get('st.api'), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'hwsubmit', ...id, n, ans: A.map(a => a && a.url ? { audio: a.audio, mime: a.mime, sec: a.sec, transcript: a.transcript } : a) }) })).json();
-    busy = false; if (r.error) { alert(r.error === 'done' ? 'You already sent this homework.' : r.error === 'closed' ? 'This homework is closed.' : 'Not sent: sign in again.'); return load(); }
-    LS.del(`st.hw.${D.group.id}.${n}`); s.hwSub = { at: new Date().toISOString(), score: r.score, max: r.max, marks: r.marks, ans: A, late: false, wMark: null, wMax: s.hw.items.filter(i => i.t === 'write' || i.t === 'speak').reduce((t, i) => t + (+i.pts || 0), 0) || null }; s.hw = r.hw; LS.set('st.data', D); view.ans = null; render(); scrollTo(0, 0);
+  try { const id = LS.get('st.id', {}), r = await (await fetch(LS.get('st.api'), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'hwsubmit', kind: src, ...id, n, ans: A.map(a => a && a.url ? { audio: a.audio, mime: a.mime, sec: a.sec, transcript: a.transcript } : a) }) })).json();
+    busy = false; if (r.error) { alert(r.error === 'done' ? 'You already sent it.' : r.error === 'closed' ? 'It is closed.' : 'Not sent: sign in again.'); return load(); }
+    LS.del(`st.${src}.${D.group.id}.${n}`); s[sk] = { pass: r.pass, at: new Date().toISOString(), score: r.score, max: r.max, marks: r.marks, ans: A, late: false, wMark: null, wMax: s[hk].items.filter(i => i.t === 'write' || i.t === 'speak').reduce((t, i) => t + (+i.pts || 0), 0) || null }; s[hk] = Object.assign({}, s[hk], r.hw); LS.set('st.data', D); view.ans = null; render(); scrollTo(0, 0);
   } catch { busy = false; alert('No connection: your answers are kept on this phone. Try again.'); render(); }
 }
 function newQuiz(n) { const pool = D.sessions.filter(s => s.done && (n === 'all' || s.n === +n)).flatMap(s => s.practice.map(q => ({ ...q, s: s.n }))); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; } quiz = { list: pool.slice(0, 10), i: 0, score: 0, ans: null, from: n }; }
@@ -570,6 +595,25 @@ document.addEventListener('input', e => { if (e.target.id === 'otText' && OT) { 
 
 /* ---------- v3.5: listening + my presentations ---------- */
 const audioUrl = id => `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`;
+/* model dialogue: listen (Gemini audio), repeat line by line, or "your turn" (one role muted) — line practice uses the phone's voice */
+function dialogueBlock(s) { const L = s.dialogue, roles = [...new Set((L.lines || []).map(l => l[0]))];
+  return `<h2>Model dialogue <span class="sub">· ${esc(L.title || '')}</span></h2><div class="card">${L.audio ? `<audio controls preload="none" src="${audioUrl(L.audio)}" style="width:100%"></audio>` : ''}
+  <div class="dmodes"><button data-dmode="${s.n}|repeat">🔁 Repeat after each line</button>${roles.map(r => `<button data-dmode="${s.n}|${esc(r)}">🎭 I am ${esc(r)}</button>`).join('')}</div><p class="sub">Repeat: listen, then say the line in the pause. “I am…”: the phone says the other part and stops for yours.</p>
+  <div class="dlines">${(L.lines || []).map((l, i) => `<p data-dl="${i}"><b>${esc(l[0])}:</b> ${esc(l[1])}</p>`).join('')}</div></div>`; }
+function readingBlock(s) { const R = s.reading;
+  return `<h2>Reading <span class="sub">· ${esc(R.title || '')}</span></h2><div class="card">${R.audio ? `<audio controls preload="none" src="${audioUrl(R.audio)}" style="width:100%"></audio>` : ''}<div style="margin:6px 0"><button data-rdread="${s.n}">🔊 Read it to me, sentence by sentence</button></div>
+  <div class="rtext">${String(R.text || '').split(/(?<=[.!?])\s+/).map((x, i) => `<span data-rs="${i}">${esc(x)} </span>`).join('')}</div></div>`; }
+let DLG = null;
+function sayP(text, rate) { return new Promise(ok => { try { const u = new SpeechSynthesisUtterance(text); u.lang = 'en-GB'; u.rate = rate || 0.9; const v = speechSynthesis.getVoices().find(x => /^en(-|_)GB/i.test(x.lang)) || speechSynthesis.getVoices().find(x => /^en/i.test(x.lang)); if (v) u.voice = v; u.onend = ok; u.onerror = ok; speechSynthesis.speak(u); } catch { ok(); } }); }
+const pause = ms => new Promise(ok => setTimeout(ok, ms));
+async function runDialogue(n, mode) { const s = D.sessions.find(x => x.n === n), L = s.dialogue.lines || []; speechSynthesis.cancel(); const id = DLG = Date.now();
+  for (let i = 0; i < L.length && DLG === id; i++) { document.querySelectorAll('[data-dl]').forEach(p => p.classList.toggle('on', +p.dataset.dl === i)); const [who, txt] = L[i], gap = 900 + txt.split(' ').length * 420;
+    if (mode === 'repeat') { await sayP(txt); await pause(gap); } else if (who === mode) await pause(gap + 600); else await sayP(txt); }
+  document.querySelectorAll('[data-dl]').forEach(p => p.classList.remove('on')); }
+async function readAloud(n) { const s = D.sessions.find(x => x.n === n), parts = String(s.reading.text || '').split(/(?<=[.!?])\s+/); speechSynthesis.cancel(); const id = DLG = Date.now();
+  for (let i = 0; i < parts.length && DLG === id; i++) { document.querySelectorAll('[data-rs]').forEach(p => p.classList.toggle('on', +p.dataset.rs === i)); await sayP(parts[i], 0.9); }
+  document.querySelectorAll('[data-rs]').forEach(p => p.classList.remove('on')); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-dmode],[data-rdread]'); if (!b) return; if (b.dataset.dmode) { const [n, m] = b.dataset.dmode.split('|'); runDialogue(+n, m); } else readAloud(+b.dataset.rdread); });
 function listenBlock(s) { const L = s.listening, T = L.tasks || {};
   return `<h2>Listening <span class="sub">· ${esc(L.title || '')}</span></h2><div class="card"><audio controls preload="none" src="${audioUrl(L.audio)}" style="width:100%" id="la${s.n}"></audio>
   <div style="display:flex;gap:6px;margin-top:6px"><button data-lrate="la${s.n}" data-v="0.75">Slower</button><button data-lrate="la${s.n}" data-v="1">Normal</button><button data-ltr>${si('book', 'ico sm')} Script</button></div>
@@ -579,14 +623,15 @@ function myTalks() { const L = D.speak || []; if (!L.length) return '';
   return `<h2>My presentations</h2><div class="card">${L.map(z => `<div class="qa"><div><b>S${z.n}</b> · ${z.r.total}/12 <span class="sub">(voice ${z.r.v}/3 · eye contact ${z.r.e}/3 · structure ${z.r.s}/3 · language ${z.r.l}/3)</span></div>${z.r.note ? `<div class="a">${esc(z.r.note)}</div>` : ''}</div>`).join('')}</div>`; }
 
 /* ---------- v3.5: my presentation (oral CC prepared from S1) ---------- */
-const TALK8 = ['Get your topic · say in 30 seconds why it matters', 'Plan: your 3 key ideas', 'Start and finish: a hook and a strong close', 'Link your ideas: signposting (First… Moving on… To sum up…)', 'Voice, eye contact and body language', 'Add a visual · full rehearsal with a partner', 'PRESENT: 2–3 minutes + 1 question'];
-const TALK6 = ['Get your topic · why it matters · your 3 key ideas', 'A hook and a strong close', 'Link your ideas: signposting', 'Voice, body language, a visual · full rehearsal', 'PRESENT: 2–3 minutes + 1 question'];
+const PROJ_STEPS = ['Get your topic · say in 30 seconds why it matters', 'Stand, breathe, eye contact · a 30-second self-introduction', 'Voice: pace and pauses · the opening of your presentation', 'Plan: your 3 key ideas', 'A hook that gets attention', 'A strong close: summary + final sentence', 'Signposting: First… Moving on… To sum up…', 'Body language and gestures', 'Your visual: one slide, object or photo', 'Examples and numbers people remember', 'Answering questions politely', 'Handling nerves · timing to 3 minutes', 'Full rehearsal with a partner · feedback with the grid'];
+function projSteps(before) { const k = Math.max(1, before), S = PROJ_STEPS; if (k >= S.length) return S.concat(Array(k - S.length).fill('Rehearsal and feedback')).concat(['PRESENT (CC2 oral): 3 minutes + 1 question']);
+  const out = []; for (let i = 0; i < k; i++) { const a = Math.floor(i * S.length / k), b = Math.floor((i + 1) * S.length / k); out.push(S.slice(a, b).join(' + ')); } return out.concat(['PRESENT (CC2 oral): 3 minutes + 1 question']); }
 const SGRID = [['Voice: pace, volume, pauses', 4], ['Eye contact and body', 4], ['Structure: hook, points, signposting, close', 4], ['Language: words and grammar', 4], ['Content and timing', 2], ['Answering the question', 2]];
 function talkCard() {
   const t = (D.tests || []).find(x => x.speakGrid); if (!t) return '';
-  const steps = (t.after || 7) >= 7 ? TALK8 : TALK6, done = D.sessions.filter(s => s.done).length, cur = Math.min(done, steps.length - 1);
+  const steps = projSteps((t.after || 14) - 1), done = D.sessions.filter(s => s.done).length, cur = Math.min(done, steps.length - 1);
   return `<h2>My presentation · ${esc(t.type)} oral</h2><div class="card">${t.topic ? `<span class="badge warn">Topic n° ${t.topic.n}</span> <b>${esc(t.topic.t)}</b><ol class="sub">${t.topic.q.map(q => `<li>${esc(q)}</li>`).join('')}</ol>` : '<p class="sub">Your teacher gives you your topic in the first session.</p>'}
-  <p class="sub">You build this talk step by step in the last hour of every session (Speak up). On ${esc(fmt(t.date))} you present it: 2–3 minutes + 1 question, marked /20.</p>
+  <p class="sub">You build this talk step by step in the last 30 minutes of every session (Speak up). On ${esc(fmt(t.date))} you present it: 3 minutes + 1 question, marked /20.</p>
   <ol class="steps">${steps.map((x, i) => `<li class="${i < cur ? 'done' : i === cur ? 'now' : ''}">${i === cur ? '<b>This week: </b>' : ''}${esc(x)}</li>`).join('')}</ol>
   <details><summary class="sub"><b>How your presentation is marked (/20)</b></summary><table class="wgrid">${SGRID.map(([l, p]) => `<tr><td>${l}</td><td>${p}</td></tr>`).join('')}</table></details></div>`;
 }
@@ -599,7 +644,7 @@ function render() {
     document.body.classList.toggle('intest', !!(view && view.kind === 'ot' && OT));
     app.innerHTML = view && view.kind === 'ot' && OT ? vOT() : view && view.kind === 'otjoin' ? vOTJoin(view.type) : view && view.kind === 'otres' ? vOTRes() : quiz && quiz.kind ? vQuizX() : view && view.kind === 'live' ? vLive() : vs && view.kind === 'catch' ? vCatch(vs) : vs && view.kind === 'lesson' ? vLesson(vs) : vs && view.kind === 'sum' ? vSummary(vs) : vs && view.kind === 'hw' ? vDoHw(vs) : tab === 'lessons' ? vLessons() : tab === 'homework' ? vHomework() : tab === 'practice' ? vPractice() : tab === 'me' ? vMe() : vHome();
     app.classList.toggle('sub-view', sub);
-    const todo = D.sessions.filter(x => x.hw && x.hw.open && !x.hwSub).length;
+    const todo = D.sessions.filter(x => x.hw && x.hw.open && !x.hwSub).length + D.sessions.filter(x => x.prepPack && !x.done && !x.prepSub).length;
     tabs.hidden = sub; tabs.innerHTML = `<span class="tbrand"><img src="icons/mark.png" alt=""><b>English</b><span>${esc(D.group.code)}</span></span>` + [['home', 'Home', 'home'], ['lessons', 'Lessons', 'book'], ['homework', 'Homework', 'clip', todo], ['practice', 'Practice', 'bulb'], ['me', 'Me', 'user']].map(([k, l, i, n]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${si(i)}${n ? `<span class="dot">${n}</span>` : ''}${l}</button>`).join('');
   }
 }
@@ -613,7 +658,7 @@ document.addEventListener('submit', async e => { if (e.target.id !== 'telf') ret
   try { const r = await post({ action: 'tel', tel: v }); if (r.error) return alert(r.error === 'tel' ? 'Write a Moroccan mobile number, e.g. 06 12 34 56 78.' : 'Not saved: sign in again.'); D.trainee.tel = r.tel; LS.set('st.data', D); render(); alert('Saved. Thank you!'); } catch { alert('No connection.'); } });
 document.addEventListener('submit', async e => { if (e.target.id !== 'askf') return; e.preventDefault(); const txt = $('#askt').value.trim(); if (txt.length < 3) return;
   try { const r = await post({ action: 'ask', text: txt }); if (r.error) return alert(r.error === 'many' ? 'Wait for answers to your questions first.' : 'Not sent.'); D.questions = (D.questions || []).concat([{ text: txt, at: new Date().toISOString() }]); LS.set('st.data', D); render(); alert('Sent to your teacher.'); } catch { alert('No connection.'); } });
-document.addEventListener('input', e => { const t = e.target; if (!view || view.kind !== 'hw') return; const i = t.dataset.type ?? t.dataset.write; if (i == null) return; view.ans = view.ans || []; view.ans[+i] = t.value; LS.set(`st.hw.${D.group.id}.${view.n}`, view.ans); if (t.dataset.write != null) { const w = $('#wc' + i); if (w) w.textContent = words(t.value) + ' words'; } });
+document.addEventListener('input', e => { const t = e.target; if (!view || view.kind !== 'hw') return; if (t.dataset.slip != null) { view.ans = view.ans || []; const a = Array.isArray(view.ans[+t.dataset.slip]) ? view.ans[+t.dataset.slip] : []; a[+t.dataset.f] = t.value; view.ans[+t.dataset.slip] = a; LS.set(`st.${view.src || 'hw'}.${D.group.id}.${view.n}`, view.ans); return; } const i = t.dataset.type ?? t.dataset.write; if (i == null) return; view.ans = view.ans || []; view.ans[+i] = t.value; LS.set(`st.${view.src || 'hw'}.${D.group.id}.${view.n}`, view.ans); if (t.dataset.write != null) { const w = $('#wc' + i); if (w) w.textContent = words(t.value) + ' words'; } });
 document.addEventListener('click', e => {
   const t = e.target.closest('button,a,[data-flip],[data-open],[data-flipcard]'); if (!t || t.disabled) return;
   if (t.dataset.tab) { tab = t.dataset.tab; view = null; pmode = t.dataset.pm || null; quiz = null; card = null; scrollTo(0, 0); return render(); }
@@ -622,11 +667,11 @@ document.addEventListener('click', e => {
   if (t.id === 'refresh') { t.classList.add('spin'); return load(); }
   if (t.dataset.lesson) { view = { kind: 'lesson', n: +t.dataset.lesson }; scrollTo(0, 0); return render(); }
   if (t.dataset.sum) { view = { kind: 'sum', n: +t.dataset.sum, from: view && view.kind === 'lesson' ? view.n : null }; scrollTo(0, 0); return render(); }
-  if (t.dataset.hw) { view = { kind: 'hw', n: +t.dataset.hw, from: view && view.kind === 'lesson' ? view.n : null }; scrollTo(0, 0); return render(); }
+  if (t.dataset.hw) { view = { kind: 'hw', src: t.dataset.src || 'hw', n: +t.dataset.hw, from: view && view.kind === 'lesson' ? view.n : null }; scrollTo(0, 0); return render(); }
   if ('back' in t.dataset) { clearTimeout(liveT); if (!view) { pmode = null; quiz = null; card = null; } view = view && view.from ? { kind: 'lesson', n: view.from } : null; scrollTo(0, 0); return render(); }
   if ('print' in t.dataset) return print();
-  if (t.dataset.say != null) { const s = D.sessions.find(x => x.n === view.n); return say(s.hw.items[+t.dataset.say].text, 'slow' in t.dataset); }
-  if (t.dataset.ans != null && view && view.kind === 'hw') { const i = +t.dataset.ans, v = +t.dataset.v; view.ans = view.ans || []; if (t.dataset.sub != null) { const a = Array.isArray(view.ans[i]) ? view.ans[i] : []; a[+t.dataset.sub] = v; view.ans[i] = a; } else view.ans[i] = v; LS.set(`st.hw.${D.group.id}.${view.n}`, view.ans); const y = scrollY; render(); scrollTo(0, y); return; }
+  if (t.dataset.say != null) { const s = D.sessions.find(x => x.n === view.n); return say(s[HK[view.src || 'hw'][0]].items[+t.dataset.say].text, 'slow' in t.dataset); }
+  if (t.dataset.ans != null && view && view.kind === 'hw') { const i = +t.dataset.ans, v = +t.dataset.v; view.ans = view.ans || []; if (t.dataset.sub != null) { const a = Array.isArray(view.ans[i]) ? view.ans[i] : []; a[+t.dataset.sub] = v; view.ans[i] = a; } else view.ans[i] = v; LS.set(`st.${view.src || 'hw'}.${D.group.id}.${view.n}`, view.ans); const y = scrollY; render(); scrollTo(0, y); return; }
   if (t.dataset.submit) return submitHw(+t.dataset.submit);
   if ('live' in t.dataset) return joinLive();
   if (t.dataset.la != null && live && live.state) { const k = +t.dataset.la; live.pick = k; render(); post({ action: 'liveans', tok: live.tok, id: live.state.id, i: live.state.i, a: k }).catch(() => { }); return; }
@@ -639,7 +684,7 @@ document.addEventListener('click', e => {
   if (t.dataset.fbc) { fb.c = +t.dataset.fbc; const y = scrollY; render(); scrollTo(0, y); return; }
   if (t.dataset.fbh) { fb.t = ($('#fbt') || {}).value || fb.t; fb.h = t.dataset.fbh; const y = scrollY; render(); scrollTo(0, y); return; }
   if (t.dataset.fbsend) { if (!fb.c) return; const n = +t.dataset.fbsend, c = ($('#fbt') || {}).value || ''; LS.set('st.fb.' + D.group.id + '.' + n, 1); post({ action: 'fb', n, clarity: fb.c, hard: fb.h || '', comment: c }).catch(() => { }); fb = {}; D.fbDone = (D.fbDone || []).concat(n); LS.set('st.data', D); const y = scrollY; render(); scrollTo(0, y); return; }
-  if (t.dataset.unphoto != null) { view.ans[+t.dataset.unphoto] = ''; LS.set(`st.hw.${D.group.id}.${view.n}`, view.ans); return render(); }
+  if (t.dataset.unphoto != null) { view.ans[+t.dataset.unphoto] = ''; LS.set(`st.${view.src || 'hw'}.${D.group.id}.${view.n}`, view.ans); return render(); }
   if (t.id === 'out') { e.preventDefault(); LS.del('st.id'); LS.del('st.code'); LS.del('st.data'); D = null; return render(); }
   if ('flip' in t.dataset) return t.classList.toggle('on');
   if ('open' in t.dataset) return t.parentElement.classList.toggle('open');

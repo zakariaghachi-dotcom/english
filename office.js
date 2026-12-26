@@ -32,7 +32,7 @@ function weeklyCheck() {
       if (!s.doneDate && s.plannedDate && s.plannedDate < t) out.push([`${g.code} S${s.n}: report not done (${fmt(s.plannedDate)})`, `#/group/${g.id}/s/${s.n}`]);
       if (!s.doneDate && s.plannedDate && s.plannedDate <= in7 && s.plannedDate >= t) {
         if (!s.lessonFileId) out.push([`${g.code} S${s.n}: no lesson yet`, `#/group/${g.id}/s/${s.n}`]);
-        if (!(s.prep && s.prep.phases && s.prep.phases.length)) out.push([`${g.code} S${s.n}: fiche de préparation missing`, `#/group/${g.id}/s/${s.n}`]);
+        if (!(s.prep && ((s.prep.phases && s.prep.phases.length) || (s.prep.parts && s.prep.parts.length)))) out.push([`${g.code} S${s.n}: lesson plan missing`, `#/group/${g.id}/s/${s.n}`]);
         if (s.lessonFileId && !s.hw) out.push([`${g.code} S${s.n}: no homework quiz`, `#/group/${g.id}/s/${s.n}`]);
       }
       const subs = (g.hwSubs || {})[s.n] || {}, tm = Object.values(subs).filter(x => x.wMark == null && (x.ans || []).some(a => a && (typeof a === 'object' || String(a).split(/\s+/).length > 8))).length;
@@ -94,19 +94,19 @@ function vYear() {
   <p class="sub">Number = session · C1/C2/EF = test day · filled = done · dot = holiday.</p>`;
 }
 
-/* ---------- appréciations (French) ---------- */
+/* ---------- trainer's comments (English) ---------- */
 function apprAuto(g, s) {
   const m = marks20(g, s.id), av = avg(m), a = absCount(g, s.id), p = (g.participation || {})[s.id] || 0, hr = hwRate(g, s.id), drop = m.length >= 2 && m[m.length - 2] - m[m.length - 1] >= 2, rise = m.length >= 2 && m[m.length - 1] - m[m.length - 2] >= 2;
-  let t = av == null ? 'Résultats à confirmer.' : av >= 16 ? 'Excellent travail, très bonne maîtrise des compétences visées.' : av >= 14 ? 'Très bon travail, résultats solides.' : av >= 12 ? 'Bon travail dans l’ensemble.' : av >= 10 ? 'Résultats moyens : les acquis restent à consolider.' : 'Résultats insuffisants : un travail régulier est nécessaire.';
-  if (rise) t += ' Progrès nets ce trimestre.'; if (drop) t += ' Baisse à surveiller.';
-  t += p >= 3 ? ' Participation active en classe.' : p < 0 ? ' Participation à améliorer.' : '';
-  if (hr != null) t += hr >= 0.8 ? ' Devoirs faits avec sérieux.' : hr < 0.5 ? ' Devoirs souvent non faits.' : '';
-  if (a >= 3) t += ` Assiduité à améliorer (${a} absences).`; else if (a === 0 && g.sessions.some(x => x.doneDate)) t += ' Assidu(e).';
+  let t = av == null ? 'Results still to come.' : av >= 16 ? 'Excellent work, the skills of the module are very well mastered.' : av >= 14 ? 'Very good work, solid results.' : av >= 12 ? 'Good work overall.' : av >= 10 ? 'Average results: what was learnt still needs to be consolidated.' : 'Results are not sufficient: regular work is needed.';
+  if (rise) t += ' Clear progress.'; if (drop) t += ' Results are going down: to watch.';
+  t += p >= 3 ? ' Takes an active part in class.' : p < 0 ? ' Should take a more active part in class.' : '';
+  if (hr != null) t += hr >= 0.8 ? ' Homework done seriously.' : hr < 0.5 ? ' Homework often not done.' : '';
+  if (a >= 3) t += ` Attendance must improve (${a} absences).`; else if (a === 0 && g.sessions.some(x => x.doneDate)) t += ' Never absent.';
   return t.trim();
 }
 function vAppr(g) {
   const A = g.appr || {};
-  return `${back('#/group/' + g.id, g.code)}${head(`${esc(g.code)} · français · pour le relevé de notes et le classeur`, 'Appréciations')}
+  return `${back('#/group/' + g.id, g.code)}${head(`${esc(g.code)} · for the marks sheet and the teacher's folder`, 'Trainer comments')}
   <div class="actions"><button class="primary" data-act="apprsave" data-g="${esc(g.id)}">${ic('check')} Save all</button><button data-act="apprgen" data-g="${esc(g.id)}">${ic('sparkles')} Write them again from the data</button><button data-act="ask" data-g="${esc(g.id)}" data-t="${esc(`${g.code}: improve the French appréciations of the trainees (personal, precise, 1–2 sentences each)`)}">${ic('send')} Improve by Claude</button><a class="btn" href="#/cards/${g.id}">${ic('printer')} Report cards</a></div>
   ${card('', `<div class="apprl">${roster(g).map((s, i) => `<div class="appr"><div><b>${i + 1}. ${esc(s.name)}</b><span class="sub"> · ${(() => { const m = marks20(g, s.id); return m.length ? 'moy. ' + avg(m).toFixed(1) : 'no mark'; })()} · ${absCount(g, s.id)} abs.</span></div><textarea data-appr="${esc(s.id)}" rows="2">${esc(A[s.id] || apprAuto(g, s))}</textarea></div>`).join('')}</div>`)}`;
 }
@@ -115,16 +115,16 @@ function vAppr(g) {
 function reportCard(g, s) {
   const m = (g.marks || {})[s.id] || {}, a = absCount(g, s.id), held = g.sessions.filter(x => x.doneDate).length, p = (g.participation || {})[s.id] || 0, hr = hwRate(g, s.id), ms = marks20(g, s.id), ap = (g.appr || {})[s.id] || apprAuto(g, s);
   const hwDone = g.sessions.filter(x => ((g.hwSubs || {})[x.n] || {})[s.id]).length, hwAll = g.sessions.filter(x => x.hw).length;
-  return `<section class="page">${docHead(`Fiche de suivi du stagiaire`, `${g.module} · ${g.filiere}`, g)}
-    <div class="kv"><div><span>Stagiaire</span><b>${esc(s.name)}</b></div><div><span>CEF</span>${esc(s.cef || '—')}</div><div><span>Groupe</span>${esc(g.code)}</div><div><span>Date</span>${esc(fmtFr(today()))}</div></div>
-    <h3>Évaluations</h3><div class="tbl"><table><tr><th>Diagnostic /50</th><th>CC1 /20</th><th>CC2 /20</th><th>EFM /40</th><th>Moyenne /20</th></tr><tr><td>${esc(m.diag ?? '—')}</td><td>${m.cc1Abs ? 'Absent' : esc(m.cc1 ?? '—')}</td><td>${m.cc2Abs ? 'Absent' : esc(m.cc2 ?? '—')}</td><td>${m.efmAbs ? 'Absent' : esc(m.efm ?? '—')}</td><td><b>${ms.length ? avg(ms).toFixed(2) : '—'}</b></td></tr></table></div>
-    <h3>Assiduité et travail</h3><div class="tbl"><table><tr><th>Séances suivies</th><th>Absences</th><th>Participation</th><th>Devoirs en ligne</th></tr><tr><td>${held - a} / ${held}</td><td>${a}</td><td>${p > 0 ? '+' : ''}${p}</td><td>${hwAll ? `${hwDone} / ${hwAll}` : '—'}${hr != null ? ` (${Math.round(hr * 100)} %)` : ''}</td></tr></table></div>
-    <h3>Appréciation du formateur</h3><p class="apprtext">${esc(ap)}</p>
-    <div class="fsign"><div class="sign">Visa du Directeur Pédagogique : ______________________</div>${trainerSign()}</div></section>`;
+  return `<section class="page">${docHead(`TRAINEE REPORT CARD`, `${g.module} · ${g.filiere}`, g)}
+    <table class="ft hd"><tr><td><b>Trainee:</b> ${esc(s.name)}</td><td><b>CEF:</b> ${esc(s.cef || '—')}</td><td><b>Group:</b> ${esc(g.code)}</td><td><b>Date:</b> ${esc(fmtS(today()))}</td></tr></table>
+    <h3>Assessments</h3><div class="tbl"><table class="ft"><tr><th>Diagnostic /50</th><th>CC1 /20</th><th>CC2 /20</th><th>EFM /40</th><th>Average /20</th></tr><tr><td>${esc(m.diag ?? '—')}</td><td>${m.cc1Abs ? 'Absent' : esc(m.cc1 ?? '—')}</td><td>${m.cc2Abs ? 'Absent' : esc(m.cc2 ?? '—')}</td><td>${m.efmAbs ? 'Absent' : esc(m.efm ?? '—')}</td><td><b>${ms.length ? avg(ms).toFixed(2) : '—'}</b></td></tr></table></div>
+    <h3>Attendance and work</h3><div class="tbl"><table class="ft"><tr><th>Sessions attended</th><th>Absences</th><th>Participation</th><th>Online homework</th></tr><tr><td>${held - a} / ${held}</td><td>${a}</td><td>${p > 0 ? '+' : ''}${p}</td><td>${hwAll ? `${hwDone} / ${hwAll}` : '—'}${hr != null ? ` (${Math.round(hr * 100)} %)` : ''}</td></tr></table></div>
+    <h3>Trainer's comment</h3><p class="apprtext">${esc(ap)}</p>
+    <div class="fsign"><div class="sign">Seen by the Head of Training: ______________________</div>${trainerSign()}</div></section>`;
 }
 function vCards(g, sid) {
   const list = sid ? [student(g, sid)].filter(Boolean) : roster(g);
-  return `<div class="noprint">${back(sid ? `#/group/${g.id}/t/${encodeURIComponent(sid)}` : `#/appr/${g.id}`, sid ? 'Trainee' : 'Appréciations')}${head('Français · signé', sid ? 'Fiche de suivi' : `Fiches de suivi · ${esc(g.code)}`)}<div class="actions">${NATIVE ? '' : `<button class="primary" onclick="window.print()">${ic('printer')} Print / PDF</button>`}<button data-act="ask" data-g="${esc(g.id)}" data-t="${esc(`${g.code}: make the PDF of the report cards${sid ? ' of ' + (student(g, sid) || {}).name : ''} from the app`)}">${ic('pdf')} PDF from Claude</button></div></div>
+  return `<div class="noprint">${back(sid ? `#/group/${g.id}/t/${encodeURIComponent(sid)}` : `#/appr/${g.id}`, sid ? 'Trainee' : 'Comments')}${head('Signed', sid ? 'Report card' : `Report cards · ${esc(g.code)}`)}<div class="actions">${NATIVE ? '' : `<button class="primary" onclick="window.print()">${ic('printer')} Print / PDF</button>`}<button data-act="ask" data-g="${esc(g.id)}" data-t="${esc(`${g.code}: make the PDF of the report cards${sid ? ' of ' + (student(g, sid) || {}).name : ''} from the app`)}">${ic('pdf')} PDF from Claude</button></div></div>
   <div class="doc">${list.map(s => reportCard(g, s)).join('')}</div>`;
 }
 
@@ -151,14 +151,14 @@ function vRef(g) {
 /* ---------- inspection pack ---------- */
 function vInspection() {
   const G = visibleGroups();
-  return `<div class="noprint">${back('#/admin', 'Admin')}${head('Français · un seul document signé', 'Dossier d’inspection')}<div class="actions">${NATIVE ? '' : `<button class="primary" onclick="window.print()">${ic('printer')} Print / PDF</button>`}<button data-act="ask" data-t="Make the PDF of the inspection pack (Dossier d'inspection) from the app">${ic('pdf')} PDF from Claude</button></div></div>
-  <div class="doc"><section class="page">${docHead('Dossier pédagogique du formateur', `Anglais · année ${esc((G[0] || {}).annee || '')}`, G[0])}
-    <div class="kv"><div><span>Formateur</span><b>${esc(DATA.trainer.nom || '')}</b></div><div><span>Spécialité</span>Anglais</div><div><span>Date</span>${esc(fmtFr(today()))}</div><div><span>Groupes</span>${G.map(g => esc(g.code)).join(', ')}</div></div>
-    <h3>Sommaire</h3><ol>${G.map(g => `<li>${esc(g.code)} — progression, assiduité, évaluations</li>`).join('')}<li>Classeur pédagogique</li></ol>
-    <div class="fsign"><div class="sign">Visa du Directeur Pédagogique : ______________________</div>${trainerSign()}</div></section>
-  ${G.map(g => `<section class="page">${docHead(`Progression · ${g.code}`, `${g.module} · ${g.filiere}`, g)}
-    <div class="tbl"><table><tr><th>Séance</th><th>Date</th><th>Durée</th><th>Thème</th><th>Objectif</th><th>Réalisée</th></tr>${g.sessions.map(s => `<tr><td>S${s.n}</td><td>${esc(fmtFr(s.doneDate || s.plannedDate) || '')}</td><td>${s.doneHours ?? s.hours} h</td><td>${esc(s.title)}</td><td>${esc(s.objectifFr || '')}</td><td>${s.doneDate ? 'Oui' : '—'}</td></tr>`).join('')}</table></div>
-    <h3>Assiduité</h3><div class="tbl"><table><tr><th>N°</th><th>Stagiaire</th><th>Absences</th><th>Retards</th><th>CC1</th><th>CC2</th><th>EFM</th></tr>${roster(g).map((s, i) => { const m = (g.marks || {})[s.id] || {}; return `<tr><td>${i + 1}</td><td>${esc(s.name)}</td><td>${absCount(g, s.id)}</td><td>${g.sessions.reduce((x, y) => x + (y.lates || []).filter(z => z === s.id).length, 0)}</td><td>${esc(m.cc1 ?? '')}</td><td>${esc(m.cc2 ?? '')}</td><td>${esc(m.efm ?? '')}</td></tr>`; }).join('')}</table></div></section>
+  return `<div class="noprint">${back('#/admin', 'Admin')}${head('One signed document', 'Inspection pack')}<div class="actions">${NATIVE ? '' : `<button class="primary" onclick="window.print()">${ic('printer')} Print / PDF</button>`}<button data-act="ask" data-t="Make the PDF of the inspection pack from the app">${ic('pdf')} PDF from Claude</button></div></div>
+  <div class="doc"><section class="page">${docHead('INSPECTION PACK', 'English', G[0])}
+    <table class="ft hd"><tr><td><b>Trainer:</b> ${esc(DATA.trainer.nom || '')}</td><td><b>Subject:</b> English</td><td><b>Date:</b> ${esc(fmtS(today()))}</td><td><b>Groups:</b> ${G.map(g => esc(g.code)).join(', ')}</td></tr></table>
+    <h3>Contents</h3><ol>${G.map(g => `<li>${esc(g.code)} — progress, attendance, assessments</li>`).join('')}<li>Teacher's folder and lesson plans</li></ol>
+    <div class="fsign"><div class="sign">Seen by the Head of Training: ______________________</div>${trainerSign()}</div></section>
+  ${G.map(g => `<section class="page">${docHead(`PROGRESS · ${g.code}`, `${g.module} · ${g.filiere}`, g)}
+    <table class="ft"><tr><th>Session</th><th>Date</th><th>Hours</th><th>Theme</th><th>Objective</th><th>Taught</th></tr>${g.sessions.map(s => `<tr><td>S${s.n}</td><td>${esc(fmtS(s.doneDate || s.plannedDate) || '')}</td><td>${s.doneHours ?? s.hours} h</td><td>${esc(s.title)}</td><td>${esc(objShort(s))}</td><td>${s.doneDate ? 'Yes' : '—'}</td></tr>`).join('')}</table>
+    <h3>Attendance</h3><div class="tbl"><table class="ft"><tr><th>N°</th><th>Trainee</th><th>Absences</th><th>Late</th><th>CC1</th><th>CC2</th><th>EFM</th></tr>${roster(g).map((s, i) => { const m = (g.marks || {})[s.id] || {}; return `<tr><td>${i + 1}</td><td>${esc(s.name)}</td><td>${absCount(g, s.id)}</td><td>${g.sessions.reduce((x, y) => x + (y.lates || []).filter(z => z === s.id).length, 0)}</td><td>${esc(m.cc1 ?? '')}</td><td>${esc(m.cc2 ?? '')}</td><td>${esc(m.efm ?? '')}</td></tr>`; }).join('')}</table></div></section>
     ${g.assessments.filter(a => a.type !== 'Diagnostic' && roster(g).some(s => ((g.marks || {})[s.id] || {})[markKey(a.type)] != null)).map(a => (vReportAnalysis(g, a).match(/<div class="doc">([\s\S]*)<\/div>\s*$/) || [, ''])[1]).join('')}`).join('')}
   ${(vClasseur().match(/<div class="doc[^"]*">([\s\S]*)<\/div>\s*$/) || [, ''])[1]}</div>`;
 }
@@ -172,13 +172,13 @@ function xls(name, sheets) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; document.body.appendChild(a); a.click(); a.remove();
 }
 const num = v => v == null || v === '' ? '' : +v;
-function exportNotes(g) { xls(`Releve de notes - ${g.code}`, [[g.code, [['N°', 'CEF', 'Nom', 'Prénom', 'Diagnostic /50', 'CC1 /20', 'CC2 /20', 'EFM /40', 'Moyenne /20', 'Appréciation']].concat(roster(g).map((s, i) => { const m = (g.marks || {})[s.id] || {}, ms = marks20(g, s.id); return [i + 1, s.cef || '', s.nom || '', s.prenom || '', num(m.diag), m.cc1Abs ? 'Absent' : num(m.cc1), m.cc2Abs ? 'Absent' : num(m.cc2), m.efmAbs ? 'Absent' : num(m.efm), ms.length ? Math.round(avg(ms) * 100) / 100 : '', (g.appr || {})[s.id] || apprAuto(g, s)]; }))]]); }
-function exportAtt(g) { const held = g.sessions.filter(s => s.doneDate); xls(`Assiduite - ${g.code}`, [[g.code, [['N°', 'CEF', 'Nom et prénom'].concat(held.map(s => `S${s.n} ${fmtFr(s.doneDate)}`), ['Absences', 'Retards'])].concat(roster(g).map((s, i) => [i + 1, s.cef || '', s.name].concat(held.map(x => (x.absents || []).includes(s.id) ? 'A' : (x.lates || []).includes(s.id) ? 'R' : 'P'), [absCount(g, s.id), held.reduce((t, x) => t + (x.lates || []).filter(z => z === s.id).length, 0)])))]]); }
-function exportHours() { xls('Heures realisees', [['Heures', [['Groupe', 'Filière', 'Module', 'Séance', 'Date', 'Durée (h)', 'Thème', 'Réalisée']].concat(visibleGroups().flatMap(g => g.sessions.map(s => [g.code, g.filiere || '', g.module || '', s.n, fmtFr(s.doneDate || s.plannedDate) || '', s.doneDate ? (s.doneHours ?? s.hours) : 0, s.title, s.doneDate ? 'Oui' : 'Non'])))]]); }
+function exportNotes(g) { xls(`Marks - ${g.code}`, [[g.code, [['N°', 'CEF', 'Surname', 'First name', 'Diagnostic /50', 'CC1 /20', 'CC2 /20', 'EFM /40', 'Average /20', 'Comment']].concat(roster(g).map((s, i) => { const m = (g.marks || {})[s.id] || {}, ms = marks20(g, s.id); return [i + 1, s.cef || '', s.nom || '', s.prenom || '', num(m.diag), m.cc1Abs ? 'Absent' : num(m.cc1), m.cc2Abs ? 'Absent' : num(m.cc2), m.efmAbs ? 'Absent' : num(m.efm), ms.length ? Math.round(avg(ms) * 100) / 100 : '', (g.appr || {})[s.id] || apprAuto(g, s)]; }))]]); }
+function exportAtt(g) { const held = g.sessions.filter(s => s.doneDate); xls(`Attendance - ${g.code}`, [[g.code, [['N°', 'CEF', 'Full name'].concat(held.map(s => `S${s.n} ${fmtS(s.doneDate)}`), ['Absences', 'Late'])].concat(roster(g).map((s, i) => [i + 1, s.cef || '', s.name].concat(held.map(x => (x.absents || []).includes(s.id) ? 'A' : (x.lates || []).includes(s.id) ? 'L' : 'P'), [absCount(g, s.id), held.reduce((t, x) => t + (x.lates || []).filter(z => z === s.id).length, 0)])))]]); }
+function exportHours() { xls('Hours taught', [['Hours', [['Group', 'Field', 'Module', 'Session', 'Date', 'Hours', 'Theme', 'Taught']].concat(visibleGroups().flatMap(g => g.sessions.map(s => [g.code, g.filiere || '', g.module || '', s.n, fmtS(s.doneDate || s.plannedDate) || '', s.doneDate ? (s.doneHours ?? s.hours) : 0, s.title, s.doneDate ? 'Yes' : 'No'])))]]); }
 function vExports() {
   return `${head('Excel files in the official French format', 'Exports')}
-  ${visibleGroups().map(g => card(`${tag(g)} ${esc(g.module || '')}`, `<div class="actions"><button data-act="xnotes" data-g="${esc(g.id)}">${ic('table')} Relevé de notes</button><button data-act="xatt" data-g="${esc(g.id)}">${ic('table')} Assiduité</button></div>`)).join('')}
-  ${card('All groups', `<div class="actions"><button data-act="xhours">${ic('table')} Heures réalisées</button></div>`)}`;
+  ${visibleGroups().map(g => card(`${tag(g)} ${esc(g.module || '')}`, `<div class="actions"><button data-act="xnotes" data-g="${esc(g.id)}">${ic('table')} Marks</button><button data-act="xatt" data-g="${esc(g.id)}">${ic('table')} Attendance</button></div>`)).join('')}
+  ${card('All groups', `<div class="actions"><button data-act="xhours">${ic('table')} Hours taught</button></div>`)}`;
 }
 
 /* ---------- WhatsApp ---------- */
@@ -219,10 +219,24 @@ function vCopyCourse(g) {
   const others = DATA.groups.filter(x => x.id !== g.id);
   return `${back('#/group/' + g.id, g.code)}${head(`From ${esc(g.code)} · lessons, banks, summaries, homework, fiches and tests`, 'Copy the course')}
   ${card('To an existing group', others.length ? `<form id="ccExist" data-g="${esc(g.id)}"><select name="to">${others.map(x => `<option value="${esc(x.id)}">${esc(x.code)} · ${esc(x.filiere || '')}</option>`).join('')}</select><label>First session date</label><input type="date" name="start" required><div class="actions"><button class="primary">${ic('copy-plus')} Copy</button></div><p class="sub">Their sessions are replaced (marks, attendance and trainees stay).</p></form>` : empty('No other group yet.'))}
-  ${card('To a new group', `<form id="ccNew" data-g="${esc(g.id)}"><div class="sgrid"><div><label>Code</label><input name="code" required placeholder="AA102"></div><div><label>Establishment</label><select name="etab">${etabs().map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}</select></div><div><label>Room</label><input name="room" placeholder="S4"></div><div><label>Time</label><input name="time" value="${esc(g.time || '13:30–18:30')}"></div><div><label>First session date</label><input type="date" name="start" required></div></div><div class="actions"><button class="primary">${ic('copy-plus')} Create and copy</button></div><p class="sub">Sessions every week on that weekday (holidays skipped), tests at the same places, then send the class list to Claude.</p></form>`)}`;
+  ${card('To a new group', `<form id="ccNew" data-g="${esc(g.id)}"><div class="sgrid"><div><label>Code</label><input name="code" required placeholder="AA102"></div><div><label>Establishment</label><select name="etab">${etabs().map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}</select></div><div><label>Room</label><input name="room" placeholder="S4"></div><div><label>Weekly slots</label><input name="slots" value="${esc(slotsTxt(g.slots) || 'Tue 08:30–11:00; Thu 13:30–16:00')}"></div><div><label>First session date</label><input type="date" name="start" required></div></div><div class="actions"><button class="primary">${ic('copy-plus')} Create and copy</button></div><p class="sub">One session per weekly slot (holidays skipped), tests at the same places, then send the class list to Claude. Each group keeps its own fiches, attendance and marks.</p></form>`)}`;
 }
-function planDates(start, n) { const out = [], hol = new Set((DATA.holidays || []).map(h => h.date)); let d = start; while (out.length < n) { if (!hol.has(d)) out.push(d); d = addDays(d, 7); } return out; }
-function copiedSessions(g, start) { const dates = planDates(start, g.sessions.length); return g.sessions.map((s, i) => { const c = JSON.parse(JSON.stringify(s)); for (const k of ['doneDate', 'doneHours', 'contentDone', 'absents', 'lates', 'reflection', 'exit', 'notes', 'needsConfirm']) delete c[k]; c.plannedDate = dates[i]; if (c.hw) { c.hw.due = dates[i + 1] || addDays(dates[i], 7); delete c.hw.open; } return c; }); }
+/* weekly slots: [{wd:0-6, time:'08:30–11:00'}]; two slots on the same weekday = a 5 h day (two sessions) */
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function parseSlots(txt, start) {
+  const out = []; String(txt || '').split(/[;\n,]+/).forEach(p => { const m = p.trim().match(/^(sun|mon|tue|wed|thu|fri|sat)\w*\s+(.+)$/i); if (m) out.push({ wd: WD.findIndex(w => w.toLowerCase() === m[1].toLowerCase().slice(0, 3)), time: m[2].trim().replace(/-/g, '–') }); });
+  if (!out.length && start) out.push({ wd: parseD(start).getDay(), time: '08:30–11:00' });
+  return out.sort((a, b) => a.wd - b.wd || a.time.localeCompare(b.time));
+}
+const slotsTxt = sl => (sl || []).map(x => WD[x.wd] + ' ' + x.time).join('; ');
+function planSlots(start, n, slots) {
+  const out = [], hol = new Set((DATA.holidays || []).map(h => h.date)); let d = start, guard = 0;
+  if (!slots || !slots.length) slots = [{ wd: parseD(start).getDay(), time: '' }];
+  while (out.length < n && guard++ < 800) { const wd = parseD(d).getDay(); if (!hol.has(d)) slots.filter(x => x.wd === wd).forEach(x => { if (out.length < n) out.push({ date: d, time: x.time }); }); d = addDays(d, 1); }
+  return out;
+}
+function planDates(start, n, slots) { return slots ? planSlots(start, n, slots).map(x => x.date) : (() => { const out = [], hol = new Set((DATA.holidays || []).map(h => h.date)); let d = start; while (out.length < n) { if (!hol.has(d)) out.push(d); d = addDays(d, 7); } return out; })(); }
+function copiedSessions(g, start, slots) { const P = planSlots(start, g.sessions.length, slots || g.slots), dates = P.map(x => x.date); return g.sessions.map((s, i) => { const c = JSON.parse(JSON.stringify(s)); for (const k of ['doneDate', 'doneHours', 'contentDone', 'absents', 'lates', 'reflection', 'exit', 'notes', 'needsConfirm', 'teamsAtt', 'fiche']) delete c[k]; c.plannedDate = dates[i]; if (P[i] && P[i].time) c.plannedTime = P[i].time; if (c.hw) { c.hw.due = dates[i + 1] || addDays(dates[i], 7); delete c.hw.open; } return c; }); }
 function copiedTests(g, sess) { return g.assessments.map(a => { const c = { type: a.type, afterSession: a.afterSession, covers: a.covers, format: a.format, plan: a.plan, reading: a.reading, writingTask: a.writingTask, topics: a.topics, prepMin: a.prepMin, talkMin: a.talkMin }; const s = sess.find(x => x.n === a.afterSession); if (s) c.plannedDate = s.plannedDate; return JSON.parse(JSON.stringify(c)); }); }
 
 /* ---------- read-only link for a colleague ---------- */
@@ -282,12 +296,12 @@ document.addEventListener('change', e => {
 document.addEventListener('input', e => { if (e.target.id === 'certTitle') { const c = $('#certT'); if (c) c.textContent = e.target.value; } });
 document.addEventListener('submit', e => {
   const f = e.target; if (f.id !== 'ccExist' && f.id !== 'ccNew') return; e.preventDefault();
-  const g = groupById(f.dataset.g), F = new FormData(f), start = F.get('start'), sess = copiedSessions(g, start), tests = copiedTests(g, sess);
+  const g = groupById(f.dataset.g), F = new FormData(f), start = F.get('start'), slots = F.get('slots') ? parseSlots(F.get('slots'), start) : null, sess = copiedSessions(g, start, slots), tests = copiedTests(g, sess);
   if (f.id === 'ccExist') { const to = groupById(F.get('to')); if (!confirm(`Replace the sessions and tests of ${to.code} with the course of ${g.code}?`)) return;
     queue({ type: 'merge', path: ['groups', { id: to.id }], value: { sessions: sess, assessments: tests, courseMap: g.courseMap || null, profile: g.profile || to.profile || null, level: g.level || to.level } }); toast(`Course copied to ${to.code}`); location.hash = `#/group/${to.id}`; return; }
   const code = String(F.get('code') || '').trim().toUpperCase(); if (!code || DATA.groups.some(x => x.code === code)) return toast('Choose a new group code');
-  const id = code.toLowerCase().replace(/[^a-z0-9]/g, ''), d = parseD(start), day = d.toLocaleDateString('fr-FR', { weekday: 'long' });
-  const ng = { id, code, filiere: g.filiere, filiereCode: g.filiereCode, niveau: g.niveau, annee: g.annee, module: g.module, moduleCode: g.moduleCode, hours: g.hours, sessionLength: g.sessionLength, color: g.color, level: g.level, etab: F.get('etab'), room: F.get('room') || '', time: F.get('time') || '', day, startDate: start, objectif: g.objectif, profile: g.profile, courseMap: g.courseMap, students: [], sessions: sess, assessments: tests, marks: {} };
+  const id = code.toLowerCase().replace(/[^a-z0-9]/g, ''), sl = slots || g.slots || [], day = sl.map(x => WD[x.wd]).join(' + ');
+  const ng = { id, code, filiere: g.filiere, filiereCode: g.filiereCode, niveau: g.niveau, annee: g.annee, module: g.module, moduleCode: g.moduleCode, hours: g.hours, sessionLength: g.sessionLength, color: g.color, level: g.level, etab: F.get('etab'), room: F.get('room') || '', slots: sl, time: (sl[0] || {}).time || g.time || '', day, startDate: start, course: g.course || null, model: g.model, speakPlan: g.speakPlan, autoLessons: g.autoLessons, objectif: g.objectif, profile: g.profile, courseMap: g.courseMap, students: [], sessions: sess, assessments: tests, marks: {} };
   queue({ type: 'upsert', path: ['groups'], match: { id }, value: ng }); toast(`${code} created with the course of ${g.code}`); location.hash = `#/group/${id}`;
 });
 

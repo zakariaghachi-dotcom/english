@@ -1,4 +1,4 @@
-/* OFPPT Hub v3.1 — groups last 8 weeks: week 1 pack (start) and "Close the module" + archive (end). */
+/* OFPPT Hub — groups last up to 16 weeks: week 1 pack (start) and "Close the module" + archive (end). */
 'use strict';
 const addMonths = (d, n) => { const x = parseD(d); x.setMonth(x.getMonth() + n); return iso(x); };
 
@@ -12,7 +12,8 @@ function week1Checks(g) {
     [studs.length > 0, `Class list: ${studs.length} trainees`, studs.length ? '' : `<button data-act="ask" data-g="${esc(g.id)}" data-t="${esc(g.code + ': class list attached (photo or file): create the trainees with their CEF')}">${ic('upload')} Send the class list</button>`],
     [studs.length && dob === studs.length, `Sign-in ready (date of birth from the CEF): ${dob}/${studs.length}`, ''],
     [!!s1.lessonFileId, `S1 lesson ready${s1.title ? ': ' + esc(s1.title) : ''}`, s1.lessonFileId ? '' : `<a class="btn" href="#/group/${g.id}/s/1">Open S1</a>`],
-    [!!(s1.hw), 'S1 homework quiz ready', ''],
+    [!!(s1.hw || s1.prep), 'S1 homework / prep pack ready', ''],
+    [!!(g.rules && g.rules.length), `Class rules agreed together in S1${g.rules && g.rules.length ? ' (' + g.rules.length + ')' : ''}`, '<a class="btn" href="#rulesCard">Write them</a>'],
     [!!g.waLink, 'Class WhatsApp group link saved (step 3)', ''],
     ...(g.assessments.some(x => x.speakGrid) ? [(() => { const a = g.assessments.find(x => x.speakGrid), k = markKey(a.type), n = roster(g).filter(s => ((g.marks || {})[s.id] || {})[k + 'Topic']).length; return [roster(g).length && n === roster(g).length, `Presentation topics drawn (${a.type} oral): ${n}/${roster(g).length}`, `<a class="btn" href="#/tests/${g.id}/${a.type}">Topics and draw</a>`]; })()] : []),
     [!!g.sessions.length && g.sessions.every(s => s.plannedDate), `${g.sessions.length} sessions planned`, ''],
@@ -28,6 +29,7 @@ function vWeek1(g) {
   ${card('2 · In class (5 minutes)', `<ol class="acts"><li>Everyone opens the page and signs in (full name + date of birth).</li><li>“Install” to put it on the phone.</li><li>Me › add the WhatsApp number.</li><li>Message your WhatsApp ${esc(waHandle() || 'username')} once (so they have it).</li><li>Join the class WhatsApp group (your invite link or QR).</li></ol><p class="sub">The Trainee page card shows who signed in and who added a number.</p>`)}
   </div>
   ${waLinkCard(g)}
+  ${rulesCard(g)}
   ${card('3 · Welcome message (WhatsApp)', `<textarea id="w1msg" rows="11">${esc(welcomeMsg(g))}</textarea><div class="actions"><button class="primary" data-act="copy" data-id="w1msg">${ic('copy')} Copy</button><button data-act="wa" data-id="w1msg">${ic('brand-whatsapp')} WhatsApp</button></div>`)}
   ${card('4 · Group picture', `<canvas id="gpic" width="640" height="640" style="width:180px;height:180px;border-radius:50%"></canvas><div class="actions"><button data-act="gpicdl" data-g="${esc(g.id)}">${ic('download')} Download</button><label class="inl"><input type="checkbox" id="gpicCode" checked> With ${esc(g.code)}</label></div>`)}`;
 }
@@ -63,7 +65,7 @@ function vClose(g) {
   if (g.archived) return `${back('#/groups', 'Groups')}${head(esc(g.code), 'Module closed')}${card('Archived', `<p>Closed on ${esc(fmt(g.archived))}. Trainees can open their page (read only) until ${esc(fmt(g.archiveUntil))}.</p><div class="actions"><button data-act="unarchive" data-g="${esc(g.id)}">${ic('refresh')} Bring it back</button></div>`)}`;
   return `${back('#/group/' + g.id, g.code)}${head(`${esc(g.code)} · end of the module`, 'Close the module')}
   ${card('1 · Check', ch.map(([o, t, a]) => `<div class="row"><span class="pill ${o ? 'done' : 'warn'}">${o ? '✓' : '!'}</span><span class="t">${t}</span>${a}</div>`).join(''))}
-  ${card('2 · Documents (French, signed)', `<div class="actions"><a class="btn primary" href="#/report/module/${g.id}">${ic('file-text')} Rapport de fin de module</a>${efm ? `<a class="btn" href="#/report/analysis/${g.id}/EFM">${ic('chart-line')} Analyse EFM</a>` : ''}<a class="btn" href="#/cards/${g.id}">${ic('file-text')} Fiches de suivi</a><a class="btn" href="#/appr/${g.id}">${ic('pencil')} Appréciations</a><a class="btn" href="#/cert/${g.id}">${ic('certificate')} Certificate</a><a class="btn" href="#/exports">${ic('table')} Excel</a></div>
+  ${card('2 · Documents (signed)', `<div class="actions"><a class="btn primary" href="#/report/module/${g.id}">${ic('file-text')} End-of-module report</a>${efm ? `<a class="btn" href="#/report/analysis/${g.id}/EFM">${ic('chart-line')} EFM analysis</a>` : ''}<a class="btn" href="#/cards/${g.id}">${ic('file-text')} Report cards</a><a class="btn" href="#/appr/${g.id}">${ic('pencil')} Trainer comments</a><a class="btn" href="#/cert/${g.id}">${ic('certificate')} Certificate</a><a class="btn" href="#/exports">${ic('table')} Excel</a></div>
     <div class="actions"><button data-act="ask" data-g="${esc(g.id)}" data-t="${esc(`${g.code}: end of module — make the PDFs of the Rapport de fin de module, the EFM analysis and the report cards from the app`)}">${ic('pdf')} All the PDFs from Claude</button></div>`)}
   ${card('3 · Goodbye message', `<textarea id="byemsg" rows="9">${esc(goodbyeMsg(g))}</textarea><div class="actions"><button class="primary" data-act="copy" data-id="byemsg">${ic('copy')} Copy</button><button data-act="wa" data-id="byemsg">${ic('brand-whatsapp')} WhatsApp</button></div><p class="sub">After sending it, delete the WhatsApp group or broadcast list of ${esc(g.code)} when you like.</p>`)}
   ${card('4 · Improve the course for the next group', `<p class="sub">See what worked (trainee feedback, homework, tests), write your notes; the course is saved to the library when you archive.</p><div class="actions"><a class="btn" href="#/review/${g.id}">${ic('chart-line')} Module review</a></div>`)}
@@ -81,8 +83,35 @@ function moduleCard(g) {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const act = b.dataset.act, g = b.dataset.g && groupById(b.dataset.g); if (!g) return;
   if (act === 'hwcloseall') { g.sessions.filter(s => s.hw && s.hw.open !== false).forEach(s => queue({ type: 'merge', path: ['groups', { id: g.id }, 'sessions', { n: s.n }, 'hw'], value: { open: false } })); return toast('Homework closed'); }
-  if (act === 'archive') { if (!confirm(`Close the module and archive ${g.code}?`)) return; saveToLibrary(g); queue({ type: 'merge', path: ['groups', { id: g.id }], value: { archived: today(), archiveUntil: addDays(today(), 30) } }); toast(`${g.code} archived · course saved to the library`); location.hash = '#/groups'; return; }
+  if (act === 'archive') { if (!confirm(`Close the module and archive ${g.code}?`)) return; saveToLibrary(g); saveAlumni(g); queue({ type: 'merge', path: ['groups', { id: g.id }], value: { archived: today(), archiveUntil: addDays(today(), 30) } }); toast(`${g.code} archived · course saved to the library`); location.hash = '#/groups'; return; }
   if (act === 'unarchive') { queue({ type: 'merge', path: ['groups', { id: g.id }], value: { archived: null, archiveUntil: null } }); toast(`${g.code} is back`); return; }
   if (act === 'gpicdl') { const c = $('#gpic'); c.toBlob(bl => { const n = `${g.code} WhatsApp group.png`; if (NATIVE && window.HubNative) { const r = new FileReader(); r.onload = () => window.HubNative.shareFile(n, 'image/png', String(r.result).split(',')[1]); r.readAsDataURL(bl); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = n; document.body.appendChild(a); a.click(); a.remove(); }, 'image/png'); }
 });
 document.addEventListener('change', e => { if (e.target.id === 'gpicCode') { const m = location.hash.match(/^#\/week1\/([^/]+)/); if (m) drawGroupPic(groupById(m[1])); } });
+
+/* class rules agreed with the trainees in S1 + team roles (cooperative learning) */
+const TEAM_ROLES = [['Leader', 'keeps the team working and makes sure everyone speaks'], ['Secretary', 'writes the team’s answers'], ['Timekeeper', 'watches the timer, warns at 1 minute'], ['Spokesperson', 'gives the team’s answers to the class']];
+function rulesCard(g) {
+  return `<div id="rulesCard">${card(`${ic('list-check')} Class rules and team roles`, `<p class="sub">In S1 the trainees suggest the rules and the class agrees on 5–7 of them. Type them here (one per line): they appear on the trainee page and in the Live class.</p>
+    <textarea id="rulesTxt" rows="6" placeholder="We arrive on time.\nWe speak English in team work.\nPhones only for class activities.">${esc((g.rules || []).join('\n'))}</textarea>
+    <div class="actions"><button class="primary" data-act="rulessave" data-g="${esc(g.id)}">${ic('check')} Save the rules</button></div>
+    <p class="sub"><b>Team roles</b> (teams of 4, roles change every session): ${TEAM_ROLES.map(([r, d]) => `<b>${r}</b> – ${d}`).join(' · ')}.</p>`)}</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act="rulessave"]'); if (!b) return;
+  const rules = ($('#rulesTxt').value || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 12);
+  queue({ type: 'merge', path: ['groups', { id: b.dataset.g }], value: { rules } }); toast('Class rules saved');
+});
+
+/* Alumni index: when a module closes, each trainee's record is kept by CEF, so a returning trainee (year 2 or 3) is recognised in a new group. */
+function alumniRec(g, s) { const k = (g.marks || {})[s.id] || {}, cc = [k.cc1, k.cc2].filter(v => v != null && v !== ''), ca = cc.length ? cc.reduce((a, b) => a + +b, 0) / cc.length : null, ef = k.efm != null && k.efm !== '' ? +k.efm : null;
+  return { group: g.code, filiere: g.filiere || '', niveau: g.niveau || '', module: g.module || '', year: g.annee || '', end: today(), level: k.level || '', avg: ca != null && ef != null ? Math.round((ca + ef / 2) / 2 * 100) / 100 : null, absences: absCount(g, s.id), comment: ((g.comments || {})[s.id]) || '' }; }
+function saveAlumni(g) {
+  for (const s of roster(g).filter(x => x.cef && !x.demo)) queue({ type: 'upsert', path: ['alumni'], match: { cef: s.cef }, value: { cef: s.cef, name: s.name, records: ((DATA.alumni || []).find(a => a.cef === s.cef) || { records: [] }).records.filter(r => r.group !== g.code).concat([alumniRec(g, s)]) } });
+}
+function alumniCard(g, s) {
+  const a = s.cef && (DATA.alumni || []).find(x => x.cef === s.cef), past = a ? a.records.filter(r => r.group !== g.code) : [];
+  const live = s.cef ? (DATA.groups || []).filter(x => x.id !== g.id && (x.students || []).some(y => y.cef === s.cef)).map(x => ({ group: x.code, module: x.module, year: x.annee || '', open: !x.archived })) : [];
+  if (!past.length && !live.length) return '';
+  return card(`${ic('school')} Earlier modules with me`, `${past.map(r => `<div class="kvrow"><span>${esc(r.group)} · ${esc(r.module)}${r.year ? ' · ' + esc(r.year) : ''}</span><b>${r.avg != null ? r.avg + '/20' : '—'}${r.level ? ' · ' + esc(r.level) : ''} · ${r.absences} abs.</b></div>${r.comment ? `<div class="sub">${esc(r.comment)}</div>` : ''}`).join('')}${live.filter(x => !past.some(r => r.group === x.group)).map(x => `<div class="kvrow"><span>${esc(x.group)} · ${esc(x.module)}</span><b>${x.open ? 'this year' : 'archived'}</b></div>`).join('')}<p class="sub">Same CEF. Build on what they already did.</p>`);
+}

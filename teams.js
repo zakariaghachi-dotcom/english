@@ -6,7 +6,7 @@ const teamsMax = g => +(g.teamsMax || 10);
 const onlineHours = (g, except) => g.sessions.filter(s => isTeams(s) && s !== except).reduce((a, s) => a + +(s.doneDate ? (s.doneHours ?? s.hours) : s.hours), 0);
 const teamsLink = (g, s) => (s && s.teamsLink) || g.teamsLink || '';
 const placeOf = (g, s) => isTeams(s) ? 'Teams (online)' : 'room ' + (s.room || g.room || '—');
-const placeFr = (g, s) => isTeams(s) ? 'à distance (Microsoft Teams)' : 'salle ' + (s.room || g.room || '');
+const placeFr = (g, s) => isTeams(s) ? 'online (Microsoft Teams)' : 'room ' + (s.room || g.room || '');
 
 function teamsWa(g, s) {
   const w = (DATA.trainer || {}).wa || '', t = s.plannedTime || (g.time || '').split('–')[0] || '';
@@ -14,7 +14,7 @@ function teamsWa(g, s) {
 }
 function teamsDp(g, s) {
   const tr = DATA.trainer || {};
-  return `Bonjour Monsieur le Directeur,\n\nJe vous informe que la séance d'anglais du groupe ${g.code} (${g.filiere || ''}) du ${fmtFr(s.plannedDate)}${s.plannedTime ? ' à ' + s.plannedTime : ''} se déroulera à distance sur Microsoft Teams (${s.hours} h).\nVolume horaire à distance pour ce module : ${onlineHours(g)} h sur ${teamsMax(g)} h autorisées.\nLien de la séance : ${teamsLink(g, s) || '—'}\n\nCordialement,\n${tr.nom || ''}${tr.tel ? '\n' + tr.tel : ''}`;
+  return `Dear Sir,\n\nThe English session of group ${g.code} (${g.filiere || ''}) on ${fmtS(s.plannedDate)}${s.plannedTime ? ' at ' + s.plannedTime : ''} will take place online on Microsoft Teams (${s.hours} h).\nOnline hours for this module: ${onlineHours(g)} h out of the ${teamsMax(g)} h allowed.\nLink: ${teamsLink(g, s) || '—'}\n\nKind regards,\n${tr.nom || ''}${tr.tel ? '\n' + tr.tel : ''}`;
 }
 
 function teamsCard(g, s) {
@@ -23,8 +23,8 @@ function teamsCard(g, s) {
   return card(`${ic('device-laptop')} Where${on ? ' · <span class="pill warn">Teams · online</span>' : ''}`, `<div class="seg">${[['class', 'In class'], ['teams', 'Teams (online)']].map(([k, l]) => `<button class="${(on ? 'teams' : 'class') === k ? 'on' : ''}" data-act="tmode" data-g="${esc(g.id)}" data-n="${s.n}" data-v="${k}">${l}</button>`).join('')}</div>${bar}
     ${on ? `<label>Teams link ${s.teamsLink ? '(this session)' : g.teamsLink ? '(the group\'s usual link)' : ''}</label><div class="row2"><input id="tLink" placeholder="https://teams.microsoft.com/l/meetup-join/…" value="${esc(lk)}"><button data-act="tlink" data-g="${esc(g.id)}" data-n="${s.n}">Save</button></div>
       <label class="chk2"><input type="checkbox" id="tLinkAll" ${!s.teamsLink ? 'checked' : ''}> Use this link for all the Teams sessions of ${esc(g.code)}</label>
-      <div class="actions">${lk ? `<a class="btn primary" href="${esc(lk)}" target="_blank" rel="noopener">${ic('device-laptop')} Open Teams</a>` : ''}<button data-act="copytxt" data-v="${esc(teamsWa(g, s))}">${ic('brand-whatsapp')} Copy the message for trainees</button><button data-act="copytxt" data-v="${esc(teamsDp(g, s))}">${ic('copy')} Note for the DP (French)</button></div>
-      <p class="sub">The link also shows on the trainee page (Home → “Join on Teams”) and in your Google Calendar. On the French documents this session shows as “à distance (Microsoft Teams)”.</p>
+      <div class="actions">${lk ? `<a class="btn primary" href="${esc(lk)}" target="_blank" rel="noopener">${ic('device-laptop')} Open Teams</a>` : ''}<button data-act="copytxt" data-v="${esc(teamsWa(g, s))}">${ic('brand-whatsapp')} Copy the message for trainees</button><button data-act="copytxt" data-v="${esc(teamsDp(g, s))}">${ic('copy')} Note for the DP</button></div>
+      <p class="sub">The link also shows on the trainee page (Home → “Join on Teams”) and in your Google Calendar. On the documents this session shows as “online (Microsoft Teams)”.</p>
       ${teamsImport(g, s)}${A ? `<p class="sub">Teams report ${esc(fmt(A.at))}: ${A.present} present · ${A.absent} absent · ${A.late} late${(A.unmatched || []).length ? ' · not on the list: ' + A.unmatched.map(esc).join(', ') : ''}</p>` : ''}` : ''}`);
 }
 function teamsImport(g, s) {

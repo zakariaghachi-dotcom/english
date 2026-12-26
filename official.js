@@ -15,16 +15,16 @@ function vPV(g, a) {
   const present = done ? studs.filter(s => !abs(s) && (M[s.id] || {})[k] != null).length : null;
   const rows = Math.max(24, studs.length), dd = parseD(d);
   const dateTxt = dd ? `${String(dd.getDate()).padStart(2, '0')} – ${String(dd.getMonth() + 1).padStart(2, '0')} - ${dd.getFullYear()}` : '…………………………';
-  return `<div class="noprint">${back(`#/tests/${g.id}/${a.type}`, 'Tests')}${head(`${esc(g.code)} · official OFPPT model`, a.type === 'EFM' ? 'PV de présence en EFM' : `PV de présence en contrôle N°${pvNo(a) || ''}`)}
-    <div class="actions">${NATIVE ? '' : `<button class="primary" onclick="window.print()">${ic('printer')} Print / PDF</button>`}<button data-act="ask" data-g="${esc(g.id)}" data-t="${esc(`${g.code} ${a.type}: make the PDF of the PV de présence (official model, #/pv/${g.id}/${a.type})`)}">${ic('pdf')} PDF from Claude</button></div>
+  return `<div class="noprint">${back(`#/tests/${g.id}/${a.type}`, 'Tests')}${head(`${esc(g.code)} · official OFPPT model`, a.type === 'EFM' ? 'EFM attendance sheet' : `Attendance sheet · CC N°${pvNo(a) || ''}`)}
+    <div class="actions">${NATIVE ? '' : `<button class="primary" onclick="window.print()">${ic('printer')} Print / PDF</button>`}<button data-act="ask" data-g="${esc(g.id)}" data-t="${esc(`${g.code} ${a.type}: make the PDF of the attendance sheet (official model, #/pv/${g.id}/${a.type})`)}">${ic('pdf')} PDF from Claude</button></div>
     <p class="sub">${done ? 'Filled from the marks: present count and absences.' : 'Print it before the test: trainees sign at the start and at the end.'}</p></div>
-  <div class="pvdoc"><div class="pvtop"><img src="icons/ofppt.png" alt="OFPPT"><div class="pvorg">Office de la formation professionnelle<br>Et de la promotion de travail<br>Direction Régionale ${esc(upper(drShort(e)))}</div></div>
-    <div class="pvband">PV DE PRESENCE EN ${a.type === 'EFM' ? 'EFM' : 'CONTROLE N°' + (pvNo(a) || '')}</div>
-    <div class="pvinfo"><div><b>EFP : ${esc(upper(e.name))}</b><br><b>FILIERE :</b> ${esc(g.code)}<br><b>NIVEAU :</b> ${esc(nivShort(g))}<br><b>INTITULE DU MODULE :</b>${esc(upper(g.module))}<br><b>ANNEE DE FORMATION : ${acYear(d)}</b></div>
-      <div class="r"><b>Nombre des stagiaires inscrits :</b>${studs.length}<br><b>Nombre des stagiaires présents :</b>${present == null ? '………' : present}<br><br><br><b>Date :</b> <span class="pvdate">${dateTxt}</span></div></div>
-    <table class="pvtab"><tr><th>N°</th><th>Nom et Prénom</th><th>Emargement en début d’examen</th><th>Emargement en fin d’examen</th><th>Observations</th></tr>
-    ${[...Array(rows)].map((_, i) => { const s = studs[i]; return `<tr><td class="c"><b>${i + 1}</b></td><td>${s ? esc(upper(s.name)) : ''}</td><td></td><td></td><td>${s && done && abs(s) ? 'Absent(e)' : ''}</td></tr>`; }).join('')}</table>
-    <div class="pvsign"><b>Emargement du formateur :</b></div></div>`;
+  <div class="pvdoc"><div class="pvtop"><img src="icons/ofppt.png" alt="OFPPT"><div class="pvorg">Office de la Formation Professionnelle<br>et de la Promotion du Travail<br>Direction Régionale ${esc(upper(drShort(e)))}</div></div>
+    <div class="pvband">ATTENDANCE SHEET · ${a.type === 'EFM' ? 'END-OF-MODULE EXAM (EFM)' : 'CONTINUOUS ASSESSMENT N°' + (pvNo(a) || '')}</div>
+    <div class="pvinfo"><div><b>ESTABLISHMENT: ${esc(upper(e.name))}</b><br><b>GROUP:</b> ${esc(g.code)}<br><b>LEVEL:</b> ${esc(nivShort(g))}<br><b>MODULE:</b> ${esc(upper(g.module))}<br><b>TRAINING YEAR: ${acYear(d)}</b></div>
+      <div class="r"><b>Trainees registered:</b> ${studs.length}<br><b>Trainees present:</b> ${present == null ? '………' : present}<br><br><br><b>Date:</b> <span class="pvdate">${dateTxt}</span></div></div>
+    <table class="pvtab"><tr><th>N°</th><th>Full name</th><th>Signature at the start</th><th>Signature at the end</th><th>Notes</th></tr>
+    ${[...Array(rows)].map((_, i) => { const s = studs[i]; return `<tr><td class="c"><b>${i + 1}</b></td><td>${s ? esc(upper(s.name)) : ''}</td><td></td><td></td><td>${s && done && abs(s) ? 'Absent' : ''}</td></tr>`; }).join('')}</table>
+    <div class="pvsign"><b>Trainer's signature:</b></div></div>`;
 }
 
 /* EFM (and CC) paper on the official caneva: header box + validation table */
@@ -32,13 +32,13 @@ function canevaHead(g, a, max) {
   const e = etabOf(g), d = a.plannedDate, efm = a.type === 'EFM';
   return `<div class="cvhead"><img src="icons/ofppt.png" alt="OFPPT" class="cvlogo"><div class="cvorg"><div class="ar" dir="rtl" lang="ar">مكتب التكوين المهني وإنعاش الشغل</div><i><b>Office de la Formation Professionnelle<br>et de la Promotion du Travail</b></i></div></div>
   <div class="cvdr"><b>Direction Régionale ${esc(drShort(e))}<br>${esc(upper(e.name))}</b></div>
-  <div class="cvbox">${efm ? `Examen de Fin de Module M° « ${esc(g.moduleCode || '')} »` : `Contrôle Continu N°${pvNo(a) || ''} · Module « ${esc(g.moduleCode || '')} »`}<br>« ${esc(g.module || '')} »<br>Année : ${acYear(d).replace('-', '/')}</div>
-  <table class="cvinfo"><tr><td><u>Filière/GROUPE</u> : ${esc(g.code)}</td><td><u>Epreuve</u> : Théorique</td></tr><tr><td><u>Niveau</u> : ${esc(nivShort(g))}</td><td><u>Barème</u> : /${fmtPts(max)}</td></tr><tr><td><u>Durée</u> : ${efm ? '2 h' : '1 h'}</td><td><u>Date</u> : ${esc(fmtFr(d) || '……………………')}</td></tr></table><hr class="cvhr">`;
+  <div class="cvbox">${efm ? `End-of-Module Exam · Module « ${esc(g.moduleCode || '')} »` : `Continuous Assessment N°${pvNo(a) || ''} · Module « ${esc(g.moduleCode || '')} »`}<br>« ${esc(g.module || '')} »<br>Year: ${acYear(d).replace('-', '/')}</div>
+  <table class="cvinfo"><tr><td><u>Group</u>: ${esc(g.code)}</td><td><u>Exam</u>: Theory</td></tr><tr><td><u>Level</u>: ${esc(nivShort(g))}</td><td><u>Marked out of</u>: /${fmtPts(max)}</td></tr><tr><td><u>Time</u>: ${efm ? '2 h' : '1 h'}</td><td><u>Date</u>: ${esc(fmtS(d) || '……………………')}</td></tr></table><hr class="cvhr">`;
 }
 function canevaValidation(a) {
   const t = DATA.trainer || {}, y = String(acYear(a.plannedDate)).slice(5);
   const sig = (ASSET && ASSET.signature) || ls.get('hub.sig');
-  return `<table class="cvval"><tr><th>Formateur Concepteur</th><th>Directeur EFP</th><th>Avis CL de validation EFM</th></tr><tr><td>Nom et Prénom : ${esc(t.nom || '')}<br>Emargement : ${sig ? `<img src="${sig}" alt="" class="cvsig">` : ''}</td><td class="c">Validé : OUI - NON<br>Date : ……./………../${y}</td><td class="c">Validé : OUI - NON<br>Date : ……./………../${y}</td></tr></table>`;
+  return `<table class="cvval"><tr><th>Trainer (author)</th><th>Head of establishment</th><th>EFM validation committee</th></tr><tr><td>Full name: ${esc(t.nom || '')}<br>Signature: ${sig ? `<img src="${sig}" alt="" class="cvsig">` : ''}</td><td class="c">Approved: YES - NO<br>Date: ……./………../${y}</td><td class="c">Approved: YES - NO<br>Date: ……./………../${y}</td></tr></table>`;
 }
 function vCaneva(g, a, v) {
   if (!a || !a.paper) return empty('Make the paper first (Tests).');
@@ -49,5 +49,5 @@ function vCaneva(g, a, v) {
   ${teacher ? one('A') + one('B') : one(v)}`;
 }
 function officialCard(g, a) {
-  return card(`${ic('file-text')} Official OFPPT models`, `<div class="actions"><a class="btn" href="#/pv/${g.id}/${a.type}">${ic('file-text')} PV de présence</a>${a.paper ? `<a class="btn" href="#/caneva/${g.id}/${a.type}/A">${ic('file-text')} Paper on the ${a.type === 'EFM' ? 'EFM' : 'official'} caneva</a>` : ''}</div><p class="sub">Same layout as the models you sent (PV de présence, caneva EFM). The app's own versions are still there.</p>`);
+  return card(`${ic('file-text')} Official OFPPT models`, `<div class="actions"><a class="btn" href="#/pv/${g.id}/${a.type}">${ic('file-text')} Attendance sheet</a>${a.paper ? `<a class="btn" href="#/caneva/${g.id}/${a.type}/A">${ic('file-text')} Paper on the ${a.type === 'EFM' ? 'EFM' : 'official'} caneva</a>` : ''}</div><p class="sub">Same layout as the official OFPPT models, in English. The app's own versions are still there.</p>`);
 }

@@ -37,41 +37,60 @@ function vNewGroup(tplId) {
   ${card('Or type it here', `<form id="ngForm"><div class="sgrid">
     <div><label>Course</label><select name="tpl"><option value="">Empty course (Claude builds the lessons)</option>${L.map(t => `<option value="${esc(t.id)}" ${t.id === tplId ? 'selected' : ''}>${esc(t.name)} · from ${esc(t.from || '')}</option>`).join('')}${liveGroups().map(g => `<option value="g:${esc(g.id)}">Copy from ${esc(g.code)} (current)</option>`).join('')}</select></div>
     <div><label>Group code</label><input name="code" required placeholder="AA102"></div>
-    <div><label>Filière</label><input name="filiere" value="${esc(tpl ? tpl.filiere || '' : '')}" placeholder="Assistant Administratif"></div>
-    <div><label>Year</label><input name="niveau" value="${esc(tpl ? tpl.niveau || '' : '')}" placeholder="T · 1ère année"></div>
+    <div><label>Field (filière)</label><input name="filiere" value="${esc(tpl ? tpl.filiere || '' : '')}" placeholder="Assistant Administratif"></div>
+    <div><label>Year</label><input name="niveau" value="${esc(tpl ? tpl.niveau || '' : '')}" placeholder="T · 1st year"></div>
     <div><label>Level</label><select name="level">${LEVELS.map(l => `<option ${(tpl ? tpl.level : 'A2') === l ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div><label>Hours</label><select name="hours">${[40, 30, 20].map(h => `<option ${(tpl ? +tpl.hours : 40) === h ? 'selected' : ''}>${h}</option>`).join('')}</select></div>
     <div><label>Establishment</label><select name="etab">${etabs().map(e => `<option value="${esc(e.id)}" ${e.id === curEtab().id ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select></div>
     <div><label>First session</label><input type="date" name="start" required></div>
-    <div><label>Time</label><input name="time" value="${esc(last.time || '13:30–18:30')}"></div>
+    <div><label>Weekly slots</label><input name="slots" value="${esc(slotsTxt(last.slots) || 'Tue 08:30–11:00; Thu 13:30–16:00')}" placeholder="Tue 08:30–11:00; Thu 13:30–16:00"></div>
     <div><label>Room</label><input name="room" value="${esc(last.room || '')}"></div>
     <div><label>Colour</label><input type="color" name="color" value="${esc(tpl ? tpl.color || '#1F7A80' : '#1F7A80')}"></div>
     </div><div class="actions"><button class="primary">${ic('plus')} Create the group</button></div>
-    <p class="sub">Sessions every week on that weekday (holidays skipped). CC1 written after S3 · CC2 oral = the presentation each trainee prepares from S1 (Speak up, last hour of every session), in the session before the EFM · EFM in the last session. Next: the Week 1 pack opens; send the class list, then draw the presentation topics.</p></form>`)}`;
+    <p class="sub">Every session is 2 h 30 (40 h = 16 sessions, 30 h = 12). Weekly slots: one per session, e.g. "Tue 08:30–11:00; Thu 13:30–16:00"; two slots on the same day make a 5 h day (two sessions). Holidays are skipped. Tests: diagnostic in S1 · CC1 written in S6 (S5 for 30 h), half the session · CC2 oral = the module project presentation, S14 (S10), half the session · EFM = the whole last session. Groups of the same filière and year share one course.</p></form>`)}`;
 }
-function blankCourse(hours, len, start) {
-  const n = Math.max(1, Math.round(hours / (len || 5))), dates = planDates(start, n);
-  const sessions = dates.map((d, i) => ({ n: i + 1, hours: len || 5, title: `Session ${i + 1}`, plannedDate: d }));
-  const at = (k, after, covers) => ({ type: k, afterSession: after, covers, format: 'Written', plannedDate: dates[after - 1] });
-  const tests = [{ type: 'Diagnostic', afterSession: 1, covers: '—', format: 'Written', plannedDate: dates[0] }];
-  tests.push(at('CC1', Math.min(3, n - 2) || 1, 'S1–S3'), { ...at('CC2', Math.max(2, n - 1), 'Presentation prepared since S1'), format: 'Oral', speakGrid: true, prepMin: 0, talkMin: 3 }, at('EFM', n, `S1–S${n - 1}`));
+/* New lesson model (Dec 2026): one session = 2.5 h; 40 h = 16 sessions, 30 h = 12.
+   Tests: diagnostic S1 · CC1 written (half session) · CC2 oral = module project presentation (half session) · EFM = whole last session. */
+function testPlan(n) {
+  const cc1 = n >= 16 ? 6 : n >= 12 ? 5 : Math.max(2, Math.round(n * 0.4)), cc2 = n >= 16 ? 14 : n >= 12 ? 10 : Math.max(cc1 + 1, n - 2);
+  return { cc1, cc2, efm: n };
+}
+function blankCourse(hours, len, start, slots) {
+  len = len || 2.5; const n = Math.max(1, Math.round(hours / len)), plan = planSlots(start, n, slots);
+  const sessions = plan.map((p, i) => ({ n: i + 1, hours: len, title: `Session ${i + 1}`, plannedDate: p.date, plannedTime: p.time || undefined }));
+  const T = testPlan(n), d = k => plan[k - 1].date;
+  const tests = [{ type: 'Diagnostic', afterSession: 1, covers: '—', format: 'Written', plannedDate: d(1) },
+    { type: 'CC1', afterSession: T.cc1, covers: `S1–S${T.cc1 - 1}`, format: 'Written', half: true, plannedDate: d(T.cc1) },
+    { type: 'CC2', afterSession: T.cc2, covers: 'Module project: the presentation prepared in Speak up since S1', format: 'Oral', speakGrid: true, half: true, prepMin: 0, talkMin: 3, plannedDate: d(T.cc2) },
+    { type: 'EFM', afterSession: n, covers: `S1–S${n - 1}`, format: 'Written', full: true, plannedDate: d(n) }];
   return { sessions, tests };
 }
 document.addEventListener('submit', e => {
   const f = e.target; if (f.id !== 'ngForm') return; e.preventDefault();
   const F = new FormData(f), code = String(F.get('code') || '').trim().toUpperCase(), start = F.get('start'); if (!code || DATA.groups.some(x => x.code === code)) return toast('Choose a new group code');
   const tv = F.get('tpl') || '', src = tv.startsWith('g:') ? groupById(tv.slice(2)) : (DATA.library || []).find(t => t.id === tv), hours = +F.get('hours') || 40;
-  let sessions, tests;
-  if (src && src.sessions && src.sessions.length) { const dates = planDates(start, src.sessions.length); sessions = libSessions(src.sessions).map((s, i) => { s.plannedDate = dates[i]; if (s.hw) s.hw.due = dates[i + 1] || addDays(dates[i], 7); return s; });
-    tests = (src.assessments || []).map(a => { const c = JSON.parse(JSON.stringify(a)); delete c.doneDate; delete c.analysis; delete c.paper; delete c.published; delete c.remedialDone; delete c.online; if (c.type === 'CC1') { c.format = 'Written'; delete c.topics; } if (c.type === 'CC2') { Object.assign(c, { format: 'Oral', speakGrid: true, afterSession: Math.max(2, sessions.length - 1), covers: 'Presentation prepared since S1', prepMin: 0, talkMin: 3 }); delete c.topics; } const s = sessions.find(x => x.n === (c.afterSession || 1)); if (s) c.plannedDate = s.plannedDate; return c; });
-    if (!tests.some(t => t.type === 'CC2')) { const n = sessions.length; tests.splice(tests.length - 1, 0, { type: 'CC2', afterSession: n - 1, covers: 'Presentation prepared since S1', format: 'Oral', speakGrid: true, prepMin: 0, talkMin: 3, plannedDate: sessions[n - 2].plannedDate }); } }
-  else ({ sessions, tests } = blankCourse(hours, 5, start));
-  const id = code.toLowerCase().replace(/[^a-z0-9]/g, ''), day = parseD(start).toLocaleDateString('fr-FR', { weekday: 'long' }), T = src || {};
-  const ng = { id, code, filiere: F.get('filiere') || T.filiere || '', filiereCode: T.filiereCode || '', niveau: F.get('niveau') || T.niveau || '', annee: T.annee || '', module: T.module || 'Anglais technique', moduleCode: T.moduleCode || '',
-    hours: src ? (T.hours || hours) : hours, sessionLength: T.sessionLength || 5, color: F.get('color') || T.color || '#1F7A80', level: F.get('level'), etab: F.get('etab'), room: F.get('room') || '', time: F.get('time') || '', day, startDate: start,
-    objectif: T.objectif || '', profile: T.profile || null, courseMap: T.courseMap || null, autoLessons: true, speakPlan: true, students: [], sessions, assessments: tests, marks: {} };
-  queue({ type: 'upsert', path: ['groups'], match: { id }, value: ng }); toast(`${code} created · ${sessions.length} sessions`); location.hash = `#/week1/${id}`;
+  const slots = parseSlots(F.get('slots'), start);
+  let { sessions, tests } = blankCourse(hours, 2.5, start, slots), oldCourse = false;
+  if (src && src.sessions && src.sessions.length) {
+    if (+(src.sessionLength || 5) === 2.5 && src.sessions.length === sessions.length) {
+      const lib = libSessions(src.sessions); sessions = sessions.map((s, i) => Object.assign(lib[i] || {}, { n: s.n, hours: 2.5, plannedDate: s.plannedDate, plannedTime: s.plannedTime }));
+      sessions.forEach((s, i) => { if (s.hw) s.hw.due = (sessions[i + 1] || {}).plannedDate || addDays(s.plannedDate, 7); });
+      const keep = (src.assessments || []).reduce((o, a) => (o[a.type] = a, o), {});
+      tests = tests.map(t => { const a = keep[t.type]; if (!a || t.type === 'CC2') return t; const c = JSON.parse(JSON.stringify(a)); ['doneDate', 'analysis', 'paper', 'published', 'remedialDone', 'online'].forEach(k => delete c[k]); return Object.assign(c, { afterSession: t.afterSession, plannedDate: t.plannedDate, half: t.half, full: t.full }); });
+    } else oldCourse = true;
+  }
+  const id = code.toLowerCase().replace(/[^a-z0-9]/g, ''), T = src || {};
+  const ng = { id, code, filiere: F.get('filiere') || T.filiere || '', filiereCode: T.filiereCode || '', niveau: F.get('niveau') || T.niveau || '', annee: T.annee || '', module: T.module || 'Technical English', moduleCode: T.moduleCode || '',
+    hours, sessionLength: 2.5, color: F.get('color') || T.color || '#1F7A80', level: F.get('level'), etab: F.get('etab'), room: F.get('room') || '', slots, time: (slots[0] || {}).time || '', day: slots.map(x => WD[x.wd]).join(' + '), startDate: start,
+    course: courseKey({ filiere: F.get('filiere') || T.filiere, niveau: F.get('niveau') || T.niveau, hours }),
+    objectif: T.objectif || '', profile: T.profile || null, courseMap: oldCourse ? null : T.courseMap || null, autoLessons: true, speakPlan: true, model: 2026, students: [], sessions, assessments: tests, marks: {} };
+  queue({ type: 'upsert', path: ['groups'], match: { id }, value: ng });
+  if (oldCourse) queueInbox({ kind: 'message', group: id, text: `${code}: convert the course "${T.name || T.code || ''}" (${T.sessions.length} × ${T.sessionLength || 5} h) to the new model (${sessions.length} × 2.5 h) for this group, keeping its content` }).catch(() => {});
+  toast(`${code} created · ${sessions.length} sessions of 2 h 30`); location.hash = `#/week1/${id}`;
 });
+/* parallel groups of the same filière and year share one course (lessons, audio, pictures made once) */
+function courseKey(g) { return slug(g.filiere || '') + '-' + slug(g.niveau || '') + '-' + (g.hours || 40); }
+function siblings(g) { return liveGroups().filter(x => x.id !== g.id && x.course && x.course === g.course); }
 
 /* ---------- module review (what worked / what didn't) ---------- */
 function reviewRows(g) {
@@ -98,31 +117,31 @@ function vReview(g) {
 /* ---------- read-only page for the DP ---------- */
 function dpCard() {
   const sh = (DATA.dpShares || []).find(x => x.on !== false), api = ls.get(LS.api), url = sh && api ? `${STUDENT_PAGE.replace('student.html', 'dp.html')}#a=${encodeURIComponent(api)}&t=${sh.token}` : '';
-  return card(`${ic('eye')} Page pour le Directeur Pédagogique`, `<p class="sub">A read-only page in French: progression, hours done, attendance, tests and marks of every group. Always up to date, nothing to print. Only people with the link can open it.</p>
+  return card(`${ic('eye')} Page for the Head of Training`, `<p class="sub">A read-only page: progression, hours done, attendance, tests and marks of every group. Always up to date, nothing to print. Only people with the link can open it.</p>
     ${sh ? `<input readonly value="${esc(url)}" onclick="this.select()"><div class="actions"><button data-act="copytxt" data-v="${esc(url)}">${ic('copy')} Copy the link</button><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${ic('link')} Open</a><button class="danger" data-act="dpoff">Stop the link</button></div>
-    <textarea id="dpMsg" rows="4">${esc(`Bonjour Monsieur le Directeur,\n\nVoici le lien de suivi de mes groupes d'anglais (progression, heures réalisées, assiduité et évaluations), mis à jour en continu :\n${url}\n\nCordialement,\n${(DATA.trainer || {}).nom || ''}`)}</textarea><div class="actions"><button data-act="copy" data-id="dpMsg">${ic('copy')} Copy the message</button></div>`
+    <textarea id="dpMsg" rows="4">${esc(`Dear Sir,\n\nHere is the follow-up link for my English groups (progress, hours taught, attendance and assessments). It is updated continuously:\n${url}\n\nKind regards,\n${(DATA.trainer || {}).nom || ''}`)}</textarea><div class="actions"><button data-act="copy" data-id="dpMsg">${ic('copy')} Copy the message</button></div>`
     : `<div class="actions"><button class="primary" data-act="dpon">${ic('link')} Create the link</button></div>`}<p class="sub">Needs the sync script v9.</p>`);
 }
 
-/* ---------- monthly hours statement (French) ---------- */
+/* ---------- monthly hours statement ---------- */
 function vReportHours(ym) {
   ym = ym || today().slice(0, 7); const [y, m] = ym.split('-').map(Number), prev = iso(new Date(y, m - 2, 15)).slice(0, 7), next = iso(new Date(y, m, 15)).slice(0, 7);
-  const label = new Date(y, m - 1, 15).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  const label = new Date(y, m - 1, 15).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
   const rows = DATA.groups.concat((DATA.archives || []).map(z => ({ ...z, id: z.gid, sessions: z.done || [], archivedStub: true }))).flatMap(g => g.sessions.filter(s => s.doneDate && s.doneDate.startsWith(ym)).map(s => ({ g, s }))).sort((a, b) => a.s.doneDate.localeCompare(b.s.doneDate));
   const tot = {}; rows.forEach(({ g, s }) => { tot[g.code] = (tot[g.code] || 0) + +(s.doneHours ?? s.hours); }); const all = Object.values(tot).reduce((a, b) => a + b, 0);
   const planned = DATA.groups.flatMap(g => g.sessions.filter(s => !s.doneDate && s.plannedDate && s.plannedDate.startsWith(ym) && s.plannedDate < today()).map(s => ({ g, s })));
-  return `<div class="noprint">${back('#/admin', 'Admin')}${head('French · heures réalisées', 'Monthly hours')}<div class="actions"><a class="btn" href="#/report/hours/${prev}">${ic('chevron-left')} Previous month</a><a class="btn" href="#/report/hours/${next}">Next month ${ic('chevron-right')}</a><button data-act="hoursxls" data-v="${ym}">${ic('table')} Excel</button>${NATIVE ? '' : `<button class="primary" onclick="window.print()">${ic('printer')} Print / PDF</button>`}<button data-act="ask" data-t="${esc(`Make the PDF of the monthly hours statement (#/report/hours/${ym}) with my signature`)}">${ic('pdf')} PDF from Claude</button></div>
+  return `<div class="noprint">${back('#/admin', 'Admin')}${head('Hours taught · signed', 'Monthly hours')}<div class="actions"><a class="btn" href="#/report/hours/${prev}">${ic('chevron-left')} Previous month</a><a class="btn" href="#/report/hours/${next}">Next month ${ic('chevron-right')}</a><button data-act="hoursxls" data-v="${ym}">${ic('table')} Excel</button>${NATIVE ? '' : `<button class="primary" onclick="window.print()">${ic('printer')} Print / PDF</button>`}<button data-act="ask" data-t="${esc(`Make the PDF of the monthly hours statement (#/report/hours/${ym}) with my signature`)}">${ic('pdf')} PDF from Claude</button></div>
     ${planned.length ? `<p class="sub">⚠ ${planned.length} past session(s) this month are not marked done: ${planned.map(({ g, s }) => `${esc(g.code)} S${s.n}`).join(', ')}.</p>` : ''}</div>
-  <div class="doc"><section class="page">${docHead('État des heures réalisées', `Mois de ${label}`)}
-    <div class="tbl"><table><tr><th>Date</th><th>Groupe</th><th>Filière</th><th>Module</th><th>Séance</th><th>Établissement</th><th>Heures</th></tr>
-    ${rows.map(({ g, s }) => `<tr><td>${esc(fmtFr(s.doneDate))}</td><td>${esc(g.code)}</td><td>${esc(g.filiere || '')}</td><td>${esc(g.module || '')}</td><td>S${s.n}${isTeams(s) ? ' (à distance)' : ''}</td><td>${esc(g.archivedStub ? g.etabName || '' : etabOf(g).name)}</td><td>${s.doneHours ?? s.hours} h</td></tr>`).join('') || '<tr><td colspan="7">Aucune séance réalisée ce mois-ci.</td></tr>'}</table></div>
-    <h3>Récapitulatif</h3><div class="tbl"><table><tr><th>Groupe</th><th>Heures du mois</th><th>Heures réalisées depuis le début du module</th><th>Masse horaire</th></tr>${DATA.groups.filter(g => tot[g.code] || (!g.archived && g.sessions.some(s => (s.plannedDate || '').startsWith(ym)))).map(g => `<tr><td>${esc(g.code)}</td><td>${tot[g.code] || 0} h</td><td>${doneHours(g)} h</td><td>${g.hours} h</td></tr>`).join('')}${(DATA.archives || []).filter(z => tot[z.code]).map(z => `<tr><td>${esc(z.code)}</td><td>${tot[z.code]} h</td><td>${z.hoursDone || ''} h</td><td>${z.hours || ''} h</td></tr>`).join('')}<tr><th>Total</th><th>${all} h</th><th></th><th></th></tr></table></div>
-    <p>Arrêté le présent état à ${all} heure(s) pour le mois de ${label}.</p>
-    <div class="fsign"><div class="sign">Visa du Directeur Pédagogique : ______________________</div>${trainerSign()}</div></section></div>`;
+  <div class="doc"><section class="page">${docHead('STATEMENT OF HOURS TAUGHT', label)}
+    <table class="ft"><tr><th>Date</th><th>Group</th><th>Field</th><th>Module</th><th>Session</th><th>Establishment</th><th>Hours</th></tr>
+    ${rows.map(({ g, s }) => `<tr><td>${esc(fmtS(s.doneDate))}</td><td>${esc(g.code)}</td><td>${esc(g.filiere || '')}</td><td>${esc(g.module || '')}</td><td>S${s.n}${isTeams(s) ? ' (online)' : ''}</td><td>${esc(g.archivedStub ? g.etabName || '' : etabOf(g).name)}</td><td>${s.doneHours ?? s.hours} h</td></tr>`).join('') || '<tr><td colspan="7">No session taught this month.</td></tr>'}</table>
+    <h3>Summary</h3><div class="tbl"><table class="ft"><tr><th>Group</th><th>Hours this month</th><th>Hours since the start of the module</th><th>Module hours</th></tr>${DATA.groups.filter(g => tot[g.code] || (!g.archived && g.sessions.some(s => (s.plannedDate || '').startsWith(ym)))).map(g => `<tr><td>${esc(g.code)}</td><td>${tot[g.code] || 0} h</td><td>${doneHours(g)} h</td><td>${g.hours} h</td></tr>`).join('')}${(DATA.archives || []).filter(z => tot[z.code]).map(z => `<tr><td>${esc(z.code)}</td><td>${tot[z.code]} h</td><td>${z.hoursDone || ''} h</td><td>${z.hours || ''} h</td></tr>`).join('')}<tr><th>Total</th><th>${all} h</th><th></th><th></th></tr></table></div>
+    <p>This statement is closed at ${all} hour(s) for ${label}.</p>
+    <div class="fsign"><div class="sign">Seen by the Head of Training: ______________________</div>${trainerSign()}</div></section></div>`;
 }
 function hoursXls(ym) {
-  const rows = DATA.groups.concat((DATA.archives || []).map(z => ({ ...z, sessions: z.done || [], archivedStub: true }))).flatMap(g => g.sessions.filter(s => s.doneDate && s.doneDate.startsWith(ym)).map(s => [fmtFr(s.doneDate), g.code, g.filiere || '', g.module || '', 'S' + s.n + (isTeams(s) ? ' (à distance)' : ''), g.archivedStub ? g.etabName || '' : etabOf(g).name, +(s.doneHours ?? s.hours)]));
-  xls(`Heures realisees - ${ym}`, [[ym, [['Date', 'Groupe', 'Filière', 'Module', 'Séance', 'Établissement', 'Heures']].concat(rows)]]);
+  const rows = DATA.groups.concat((DATA.archives || []).map(z => ({ ...z, sessions: z.done || [], archivedStub: true }))).flatMap(g => g.sessions.filter(s => s.doneDate && s.doneDate.startsWith(ym)).map(s => [fmtS(s.doneDate), g.code, g.filiere || '', g.module || '', 'S' + s.n + (isTeams(s) ? ' (online)' : ''), g.archivedStub ? g.etabName || '' : etabOf(g).name, +(s.doneHours ?? s.hours)]));
+  xls(`Hours taught - ${ym}`, [[ym, [['Date', 'Group', 'Field', 'Module', 'Session', 'Establishment', 'Hours']].concat(rows)]]);
 }
 
 /* ---------- change of establishment (e.g. Guelmim) ---------- */
@@ -133,7 +152,7 @@ function vMove() {
   ${card('2 · Add the new establishment', `<form id="etabForm" class="sgrid"><div><label>Name</label><input name="name" placeholder="ISTA Guelmim"></div><div><label>City</label><input name="city" placeholder="Guelmim"></div><div><label>Direction régionale</label><input name="dr" placeholder="Direction Régionale Guelmim-Oued Noun"></div></form><div class="actions"><button class="primary" form="etabForm" type="submit">${ic('plus')} Add</button></div>`)}
   ${card('3 · New groups', `<div class="actions"><button data-act="ask" data-t="New timetable (new establishment): here is the photo — create the groups, sessions and calendar">${ic('camera')} Send the new timetable to Claude</button><a class="btn" href="#/newgroup">${ic('plus')} Create a group by hand</a><a class="btn" href="#/library">${ic('book')} Course library</a></div>`)}
   ${card('4 · Finish the old groups', liveGroups().filter(g => etabOf(g).id !== cur.id).map(g => `<div class="row"><span class="tag" style="--c:${esc(g.color)}">${esc(g.code)}</span><span class="t"><b>${esc(etabOf(g).name)}</b><span class="muted">${g.sessions.filter(s => s.doneDate).length}/${g.sessions.length} sessions done</span></span><a class="btn" href="#/close/${g.id}">${ic('archive')} Close the module</a></div>`).join('') || empty('No open group left in the other establishments.'))}
-  ${card('5 · Tell the administration', `<textarea id="moveMsg" rows="6">${esc(`Objet : Prise de fonction\n\nMonsieur le Directeur,\n\nJ'ai l'honneur de vous informer de ma prise de fonction en qualité de formateur d'anglais au sein de votre établissement à compter du ${fmtFr(today())}.\n\nJe reste à votre disposition pour toute information complémentaire.\n\nVeuillez agréer, Monsieur le Directeur, l'expression de mes salutations distinguées.\n\n${(DATA.trainer || {}).nom || ''}`)}</textarea><div class="actions"><button data-act="copy" data-id="moveMsg">${ic('copy')} Copy</button><button data-act="ask" data-t="Prépare : lettre de prise de fonction au nouvel établissement (${esc(cur.name)}), signée">${ic('sparkles')} Signed letter from Claude</button></div>`)}`;
+  ${card('5 · Tell the administration', `<textarea id="moveMsg" rows="6">${esc(`Subject: Taking up my post\n\nDear Sir,\n\nI am writing to inform you that I am taking up my post as English trainer in your establishment from ${fmtS(today())}.\n\nI remain at your disposal for any further information.\n\nYours faithfully,\n\n${(DATA.trainer || {}).nom || ''}`)}</textarea><div class="actions"><button data-act="copy" data-id="moveMsg">${ic('copy')} Copy</button><button data-act="ask" data-t="Prepare: letter for taking up my post at the new establishment (${esc(cur.name)}), signed">${ic('sparkles')} Signed letter from Claude</button></div>`)}`;
 }
 
 /* ---------- small cards used elsewhere ---------- */
@@ -186,7 +205,7 @@ async function runHealth() {
   HC = { running: true, rows: R }; render();
   let v = null; try { const r = await API.get({ action: 'ping' }); v = r.version; } catch (e) { }
   add(v != null, v != null ? `Sync script answers (version ${v})` : 'Sync script does not answer', 'Check the internet connection, or redeploy the script.');
-  if (v != null) add(v >= 12, `Script version ${v} ${v >= 12 ? '= latest' : '< 12'}`, 'Deploy “OFPPT Hub – script de synchro v12 (à copier)”.');
+  if (v != null) add(v >= 13, `Script version ${v} ${v >= 13 ? '= latest' : '< 13'}`, 'Deploy “OFPPT Hub – sync script v13 (copy)”.');
   const p = ls.get(LS.pending, []).length; add(!p, p ? `${p} change(s) waiting to be sent` : 'Every change is sent to Drive', 'Tap the sync button while online.');
   let used = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); used += ((localStorage.getItem(k) || '').length + k.length) * 2; } } catch (e) { }
   const mb = used / 1048576; add(mb < 3.5, `Storage used in this browser: ${mb.toFixed(1)} MB of about 5 MB`, 'Archive finished groups (Close the module).');

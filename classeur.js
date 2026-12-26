@@ -1,88 +1,99 @@
-/* the trainer's own signature (private image from Drive › assets) on every signed French page */
-function trainerSign() { const t = DATA.trainer || {}; return `<div class="trainer">Le formateur : <b>${esc(t.nom || '')}</b>${(ASSET.signature || ls.get('hub.sig')) ? `<img src="${ASSET.signature || ls.get('hub.sig')}" alt="Signature">` : '<br><br>______________________'}</div>`; }
-/* French documents for the DP: fiche de préparation table + classeur pédagogique */
-function prepTable(s) {
-  const p = s.prep; if (!p) return '<p class="muted">Fiche de préparation à venir.</p>';
-  const total = p.phases.reduce((a, ph) => a + ph.steps.reduce((b, st) => b + (st.minutes || 0), 0), 0);
-  return `<div class="tbl"><table><tr><th style="width:20%">Phase</th><th>Contenu (mots clés, idées clés)</th><th style="width:26%">Stratégies et supports</th><th style="width:9%">Durée</th></tr>
-  ${p.phases.map(ph => ph.steps.map((st, i) => `<tr>${i === 0 ? `<td rowspan="${ph.steps.length}"><b>${esc(ph.phase)}</b></td>` : ''}<td><b>${esc(st.label)}</b> · ${esc(st.content)}</td><td>${esc(st.strategy)}</td><td>${st.minutes} min</td></tr>`).join('')).join('')}
-  <tr><td colspan="3" style="text-align:right"><b>Total</b></td><td><b>${Math.floor(total / 60)} h ${String(total % 60).padStart(2, '0')}</b></td></tr></table></div>`;
+/* OFPPT Hub — documents for the administration (English, Dec 2026 model): lesson plan (one per session and group) + teacher's folder.
+   Layout follows the official OFPPT models (fiche de préparation "cours théoriques", classeur pédagogique), written in English. */
+function trainerSign() { const t = DATA.trainer || {}, sig = ASSET.signature || ls.get('hub.sig'); return `<div class="trainer"><b>The trainer</b>${sig ? `<img src="${sig}" alt="Signature">` : '<br><br>______________________'}<span>${esc(t.nom || '')}</span></div>`; }
+function letterHead(title, sub) {
+  const t = DATA.trainer || {}, e = (typeof curEtab === 'function' && curEtab()) || {};
+  return `<div class="lh"><img src="icons/ofppt.png" alt=""><div class="lhn"><b>Office de la Formation Professionnelle<br>et de la Promotion du Travail</b><span>${esc(sub || [e.dr ? 'Direction Régionale ' + e.dr : t.directionRegionale, e.name || t.etablissement].filter(Boolean).join(' · '))}</span></div><div class="lht">${esc(title)}</div></div>`;
 }
+const OPEN = /^the trainees? will be able to\s*/i;
+const objFull = s => { const o = String(s.objective || '').trim(); return !o ? '' : OPEN.test(o) ? o : 'The trainees will be able to ' + o.charAt(0).toLowerCase() + o.slice(1); };
+const objShort = s => { const o = String(s.objective || '').trim().replace(OPEN, ''); return o.charAt(0).toUpperCase() + o.slice(1); };
+const shortName = st => { const n = String(st.name || `${st.nom || ''} ${st.prenom || ''}`).trim().split(/\s+/); if (n.length < 2) return n[0] || ''; const up = n.filter(w => w === w.toUpperCase() && /[A-Z]/.test(w)), low = n.filter(w => !up.includes(w)); return (up.join(' ') || n[0]) + (low[0] ? ' ' + low[0][0] + '.' : ''); };
+const absentNames = (g, s) => (s.absents || []).map(id => (g.students || []).find(x => x.id === id)).filter(Boolean).map(shortName).join(', ');
+const lines = v => (Array.isArray(v) ? v : String(v || '').split(/\n+/)).map(x => String(x).replace(/^\s*[-•]\s*/, '').trim()).filter(Boolean);
+const paras = v => lines(v).map(x => `<p>${esc(x)}</p>`).join('');
 
+/* ---------- lesson plan (fiche de préparation) — one per session AND group ---------- */
+function prepRows(p) {
+  if (p.intro || p.parts) return p;
+  // older sessions (French phases): map them to the new frame so old fiches still print
+  const ph = p.phases || [], take = re => ph.filter(x => re.test(x.phase)).flatMap(x => x.steps);
+  const mk = st => ({ label: STEP_EN[st.label] || st.label, minutes: st.minutes || 0, text: [st.content], strategies: st.strategy ? [{ m: st.strategy }] : [] });
+  return { intro: take(/intro|mise|début/i).map(mk), parts: ph.filter(x => !/intro|mise|début|concl|clôture/i.test(x.phase)).flatMap(x => x.steps).map((st, i) => ({ title: `Part ${i + 1} – ${STEP_EN[st.label] || st.label}`, minutes: st.minutes || 0, text: [st.content], strategies: st.strategy ? [{ m: st.strategy }] : [] })), conclusion: take(/concl|clôture/i).map(mk) };
+}
+function ficheBody(g, s) {
+  const p = s.prep; if (!p) return '<p class="muted">The lesson plan comes with the lesson.</p>';
+  const P = prepRows(p), mins = arr => (arr || []).reduce((a, x) => a + (+x.minutes || 0), 0);
+  const blk = (title, rows, labelCol) => `<table class="ft"><colgroup><col style="width:19%"><col><col style="width:9%"></colgroup>
+    <tr><th>${labelCol || ''}</th><th>${title}</th><th>Time</th></tr>
+    ${rows.map(r => `<tr><td class="lab">${r.lab}</td><td>${r.body}</td><td class="tm">${r.min ? r.min + ' min' : ''}</td></tr>`).join('')}</table>`;
+  const strat = st => (st || []).map(x => `<p><b>${esc(x.m || '')}</b>${x.note ? ': ' + esc(x.note) : ''}</p>`).join('');
+  const total = mins(P.intro) + mins(P.parts) + mins(P.conclusion);
+  return blk('Introduction', (P.intro || []).map(x => ({ lab: `<b>${esc(x.label)}</b>`, body: paras(x.text), min: x.minutes })))
+    + blk('Development', (P.parts || []).map(x => ({ lab: strat(x.strategies), body: `<p><b>${esc(x.title)}</b></p>${paras(x.text)}`, min: x.minutes })), 'Teaching strategies')
+    + blk('Conclusion', (P.conclusion || []).map(x => ({ lab: `<b>${esc(x.label)}</b>`, body: paras(x.text), min: x.minutes })))
+    + (total ? `<p class="small muted" style="text-align:right">Total: ${Math.floor(total / 60)} h ${String(total % 60).padStart(2, '0')}</p>` : '');
+}
+function ficheDoc(g, s) {
+  const yr = String(g.niveau || g.annee || ''), y = /3/.test(yr) ? 3 : /2/.test(yr) ? 2 : 1, box = k => (y === k ? '☒' : '☐');
+  const proj = s.prep && s.prep.project, place = isTeams(s) ? ' · online (Microsoft Teams)' : '';
+  return `<section class="page fiche">${letterHead('LESSON PLAN')}
+  <table class="ft hd"><tr><td><b>Session date:</b> ${esc(fmtL(s.doneDate || s.plannedDate))}</td><td><b>Session duration:</b> ${String(s.hours).replace('.5', ' h 30').replace(/^(\d+)$/, '$1 h')}${s.plannedTime ? ' (' + esc(s.plannedTime) + ')' : ''}${place}</td></tr></table>
+  <table class="ft hd"><tr><td><b>Field:</b> ${esc(g.filiere || '')}</td><td><b>Year:</b> ${box(1)} 1st &nbsp; ${box(2)} 2nd &nbsp; ${box(3)} 3rd</td><td><b>Group:</b> ${esc(g.code)}</td></tr>
+  <tr><td colspan="3"><b>Module:</b> ${esc(g.module || 'Technical English')} – Session ${s.n} of ${g.sessions.length}${s.title ? ' – ' + esc(s.title) : ''}</td></tr></table>
+  <div class="objbox"><div class="ok">Session objective</div><p class="ob">${esc(objFull(s)) || '—'}</p>${proj ? `<p><b>Module project (Speak up):</b> ${esc(proj)}</p>` : ''}</div>
+  ${ficheBody(g, s)}
+  <div class="fsign"><div class="sign"></div>${trainerSign()}</div></section>`;
+}
+const fmtL = d => { if (!d) return ''; const x = parseD(d); return x.toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }); };
 
-/* ---------- classeur (French, for the DP) ---------- */
+/* ---------- teacher's folder (classeur pédagogique) ---------- */
 function vClasseur() {
-  const t = DATA.trainer, G = DATA.groups, cell = v => esc(v || '');
-  const months = ['Sept.', 'Oct.', 'Nov.', 'Déc.', 'Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin'];
+  const t = DATA.trainer, G = DATA.groups.filter(g => !g.archivedStub), cell = v => esc(v || '');
+  const months = ['Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
   const y0 = parseInt(DATA.year, 10) || new Date().getFullYear();
+  const mIdx = d => { const x = parseD(d), m = x.getMonth(); return m >= 8 ? m - 8 : m + 4; };
   const monthEnd = i => iso(new Date(i < 4 ? y0 : y0 + 1, (i < 4 ? 9 + i : i - 4 + 1), 0));
   const cumul = (g, end) => g.sessions.reduce((a, s) => a + (s.doneDate && s.doneDate <= end ? (s.doneHours ?? s.hours) : 0), 0);
-  const signer = `<div class="fsign"><div class="sign">Émargement du Directeur Pédagogique : ______________________</div>${trainerSign()}</div>`;
-  const obj = s => cell(s.objectifFr || s.objective);
-  const jour = { Monday: 'Lundi', Tuesday: 'Mardi', Wednesday: 'Mercredi', Thursday: 'Jeudi', Friday: 'Vendredi', Saturday: 'Samedi' };
-  return `<div class="noprint">${back('#/', 'Home')}${head('French document for the DP · always up to date', 'Classeur')}<div class="actions">${NATIVE ? `<a class="btn primary" href="#/docs">${ic('file')} Classeur PDF (Documents)</a>` : `<button class="primary" onclick="window.print()">${ic('printer')} Print / save as PDF</button>`}</div></div>
-  <div class="doc">
-  <section class="page cover">
-    <div class="small">ROYAUME DU MAROC · Office de la Formation Professionnelle et de la Promotion du Travail</div>
-    <div class="title">CLASSEUR PÉDAGOGIQUE DU FORMATEUR</div><div>Année de formation ${esc(DATA.year)}</div>
-    <div class="kv"><div><span>Direction Régionale</span>${cell(t.directionRegionale) || '—'}</div><div><span>Établissement</span>${cell(t.etablissement) || '—'}</div>
-      <div><span>Formateur</span>${cell(t.nom)}</div><div><span>Matricule</span>${cell(t.matricule) || '—'}</div>
-      <div><span>Secteur / Spécialité</span>${cell(t.secteur)}</div><div><span>Filières encadrées</span>${esc([...new Set(G.map(g => g.filiereCode))].join(', '))}</div></div>
-  </section>
-  <section class="page"><div class="part">Partie I</div><h2>Identification du formateur et de ses compétences</h2>
-    <h3>1. Fiche d'identification</h3>
-    <div class="tbl"><table>
-      <tr><td><b>Nom et prénom</b></td><td>${cell(t.nom)}</td><td><b>Matricule</b></td><td>${cell(t.matricule)}</td></tr>
-      <tr><td><b>Date de recrutement</b></td><td>${fmtFr(t.dateRecrutement)}</td><td><b>Grade / Échelon</b></td><td>${cell(t.grade)}</td></tr>
-      <tr><td><b>Diplôme</b></td><td>${cell(t.diplome)}</td><td><b>Date d'obtention</b></td><td>${fmtFr(t.dateDiplome)}</td></tr>
-      <tr><td><b>Spécialité d'origine</b></td><td>${cell(t.specialiteOrigine)}</td><td><b>Spécialité d'affectation</b></td><td>${cell(t.specialiteAffectation)}</td></tr>
-      <tr><td><b>Date d'affectation</b></td><td>${fmtFr(t.dateAffectation)}</td><td><b>Bilan de compétences</b></td><td>${cell(t.bilan)}</td></tr></table></div>
-    <h3>2. Résultats du bilan de compétences</h3>
-    <div class="tbl"><table><tr><th>Modules</th><th>Niveau (Maîtrise / Initié / Débutant / Non évalué)</th></tr>${(DATA.competences.length ? DATA.competences : [{}]).map(c => `<tr><td>${cell(c.module)}</td><td>${cell(c.niveau)}</td></tr>`).join('')}</table></div>
-    <h3>3. Perfectionnement des deux dernières années</h3>
-    <div class="tbl"><table><tr><th>Date</th><th>Lieu</th><th>Thème</th><th>Modules concernés</th><th>Filières</th></tr>${(DATA.perfectionnement.length ? DATA.perfectionnement : [{}]).map(p => `<tr><td>${fmtFr(p.date)}</td><td>${cell(p.lieu)}</td><td>${cell(p.theme)}</td><td>${cell(p.modules)}</td><td>${cell(p.filieres)}</td></tr>`).join('')}</table></div>
-    <h3>4. Formation pendant l'année en cours</h3>
-    <div class="tbl"><table><tr><th>Thème</th><th>Lieu</th><th>Du</th><th>Au</th><th>Durée (j)</th><th>Récupérations prévues</th></tr>${(DATA.formationsAnnee.length ? DATA.formationsAnnee : [{}]).map(p => `<tr><td>${cell(p.theme)}</td><td>${cell(p.lieu)}</td><td>${fmtFr(p.du)}</td><td>${fmtFr(p.au)}</td><td>${cell(p.jours)}</td><td>${cell(p.recup)}</td></tr>`).join('')}</table></div>
-    <h3>5. Autres activités</h3>
-    <div class="tbl"><table><tr><th>Activité</th><th>Lieu</th><th>Date et horaire</th><th>Durée</th><th>Observations</th></tr>${(DATA.activites.length ? DATA.activites : [{}]).map(p => `<tr><td>${cell(p.activite)}</td><td>${cell(p.lieu)}</td><td>${cell(p.date)}</td><td>${cell(p.duree)}</td><td>${cell(p.obs)}</td></tr>`).join('')}</table></div>
-  </section>
-  <section class="page"><div class="part">Partie II</div><h2>Planification de la formation</h2>
-    <h3>1. Modules pris en charge</h3>
-    <div class="tbl"><table><tr><th>N°</th><th>Module</th><th>Filière</th><th>Groupe</th><th>Masse horaire</th><th>Début</th><th>Fin</th></tr>
-      ${G.map((g, i) => `<tr><td>${i + 1}</td><td>${cell(g.module)}${g.moduleCode ? ' (' + cell(g.moduleCode) + ')' : ''}</td><td>${cell(g.filiere)}</td><td>${cell(g.code)}</td><td>${g.hours} h</td><td>${fmtFr(g.startDate)}</td><td>${fmtFr(g.endDate)}</td></tr>`).join('')}
-      <tr><td colspan="4" style="text-align:right"><b>Total annuel</b></td><td><b>${G.reduce((a, g) => a + g.hours, 0)} h</b></td><td colspan="2"></td></tr></table></div>${signer}
-    <h3>2. Sources documentaires</h3>
-    <div class="tbl"><table><tr><th>Module / Groupe</th><th>DRIF</th><th>Livres URD</th><th>Sites Internet</th><th>Documents personnels</th></tr>${G.map(g => `<tr><td>${cell(g.module)} · ${cell(g.code)}</td><td>${cell(g.sources?.drif)}</td><td>${cell(g.sources?.urd)}</td><td>${cell(g.sources?.internet)}</td><td>${cell(g.sources?.personnels)}</td></tr>`).join('')}</table></div>
-    <h3>3. Emploi du temps</h3>
-    <div class="tbl"><table><tr><th>Groupe</th><th>Jour</th><th>Horaire</th><th>Salle</th></tr>${G.map(g => `<tr><td>${cell(g.code)}</td><td>${jour[g.day] || ''}</td><td>${cell(g.time)}</td><td>${cell(g.room)}</td></tr>`).join('')}</table></div>
-    <p class="small muted">Emplois du temps émargés par le Directeur pédagogique et chronogrammes des filières : joints en annexe papier.</p>
-  </section>
-  <section class="page"><div class="part">Partie III</div><h2>Réalisation et suivi de la formation</h2>
-    ${G.map((g, i) => { let cum = 0; return `
-    <h3>Fiche Module N° ${i + 1} · ${cell(g.code)}</h3>
-    <div class="kv"><div><span>Filière</span>${cell(g.filiere)}</div><div><span>Module</span>${cell(g.module)}</div><div><span>Masse horaire</span>${g.hours} h · ${g.sessions.length} séances</div><div><span>Année / Effectif</span>${cell(g.annee)} · ${roster(g).length || g.effectif || '—'}</div></div>
-    <p class="small"><b>Objectif du module :</b> ${cell(g.objectif)}</p>
-    <div class="tbl"><table><tr><th>N°</th><th>Date prévue</th><th>Objectif opérationnel de la séance</th><th>Durée</th><th>Date réalisée</th><th>Contenu réalisé</th><th>Réal.</th><th>Cumul</th><th>Absents</th></tr>
-      ${g.sessions.map(s => { const h = s.doneDate ? (s.doneHours ?? s.hours) : 0; cum += h; return `<tr><td>${s.n}</td><td>${fmtFr(s.plannedDate)}</td><td>${obj(s)}${isTeams(s) ? ' <i>(à distance – Teams)</i>' : ''}${assessFor(g, s.n).length ? ' <b>[' + assessFor(g, s.n).map(a => a.type).join(' + ') + ']</b>' : ''}</td><td>${s.hours} h</td><td>${s.doneDate ? fmtFr(s.doneDate) : ''}</td><td>${s.doneDate ? cell(s.contentDone || 'Conforme au prévu') : ''}</td><td>${s.doneDate ? h + ' h' : ''}</td><td>${s.doneDate ? cum + ' h' : ''}</td><td>${s.doneDate ? (s.absents || []).length : ''}</td></tr>`; }).join('')}
-    </table></div>${signer}`; }).join('')}
-    <h3>Synthèse mensuelle de l'avancement (heures cumulées)</h3>
-    <div class="tbl"><table><tr><th>Groupe</th><th>Masse</th>${months.map(m => `<th>${m}</th>`).join('')}</tr>${G.map(g => `<tr><td>${cell(g.code)}</td><td>${g.hours}</td>${months.map((_, i) => `<td>${cumul(g, monthEnd(i)) || ''}</td>`).join('')}</tr>`).join('')}</table></div>
-    <div class="fsign"><div class="sign">Visa du Directeur Pédagogique : ______________________</div>${trainerSign()}</div>
-  </section>
-  <section class="page"><div class="part">Partie IV</div><h2>Planification et suivi des évaluations</h2>
-    <h3>1. Contrôles continus</h3>
-    <div class="tbl"><table><tr><th>Groupe</th><th>CC1 prévu</th><th>CC1 effectif</th><th>CC2 prévu</th><th>CC2 effectif</th></tr>${G.map(g => { const a = t => g.assessments.find(x => x.type === t) || {}; return `<tr><td>${cell(g.code)}</td><td>${fmtFr(a('CC1').plannedDate)}${a('CC1').format === 'Oral' ? ' (oral)' : ''}</td><td>${fmtFr(a('CC1').doneDate)}</td><td>${fmtFr(a('CC2').plannedDate)}</td><td>${fmtFr(a('CC2').doneDate)}</td></tr>`; }).join('')}</table></div>
-    <h3>2. Examens de fin de module</h3>
-    <div class="tbl"><table><tr><th>Groupe</th><th>Remise proposition (J-20)</th><th>EFM prévu</th><th>EFM effectif</th><th>Restitution notes (J+10)</th><th>Émargement DP</th></tr>${G.map(g => { const e = g.assessments.find(x => x.type === 'EFM') || {}; return `<tr><td>${cell(g.code)}</td><td>${e.proposalSent ? fmtFr(e.proposalSent) : (e.plannedDate ? 'avant le ' + fmtFr(addDays(e.plannedDate, -20)) : '')}</td><td>${fmtFr(e.plannedDate)}</td><td>${fmtFr(e.doneDate)}</td><td>${e.gradesReturned ? fmtFr(e.gradesReturned) : (e.doneDate ? 'avant le ' + fmtFr(addDays(e.doneDate, 10)) : '')}</td><td></td></tr>`; }).join('')}</table></div>
-    <h3>3. Relevés de notes</h3>
-    ${G.map(g => { const m = g.marks || {}, st = roster(g); return `<p class="small"><b>${cell(g.code)}</b> · ${cell(g.module)} · ${g.hours} h</p>
-      <div class="tbl"><table><tr><th>N°</th><th>CEF</th><th>Nom et prénom</th><th>CC1</th><th>CC2</th><th>Moy. CC</th><th>EFM /40</th></tr>
-      ${st.length ? st.map((s, i) => { const k = m[s.id] || {}; const cc = [k.cc1, k.cc2].filter(v => v !== undefined && v !== null && v !== ''); return `<tr><td>${i + 1}</td><td>${cell(s.cef)}</td><td>${cell(s.name)}</td><td>${k.cc1 ?? ''}</td><td>${k.cc2 ?? ''}</td><td>${cc.length ? (cc.reduce((a, b) => a + +b, 0) / cc.length).toFixed(2) : ''}</td><td>${k.efm ?? ''}</td></tr>`; }).join('') : '<tr><td colspan="7">Liste des stagiaires à importer</td></tr>'}</table></div>`; }).join('')}
-  </section>
-  <section class="page"><div class="part">Annexe</div><h2>Fiches de préparation de séance</h2>
-    ${G.map(g => g.sessions.map(s => `<div class="fiche"><h3>${cell(g.code)} · Séance ${s.n}</h3>
-      <div class="kv"><div><span>Filière / Groupe</span>${cell(g.filiereCode)} · ${cell(g.code)}</div><div><span>Module</span>${cell(g.module)}</div><div><span>Date</span>${fmtFr(s.doneDate || s.plannedDate)}</div><div><span>Durée</span>${s.hours} h</div><div><span>Espace</span>${cell(s.prep?.espace)}</div><div><span>Équipements</span>${cell(s.prep?.supports)}</div></div>
-      <p class="small"><b>Objectif opérationnel :</b> ${obj(s)}</p>${prepTable(s)}</div>`).join('')).join('')}
-  </section></div>`;
+  const dp = `<div class="fsign"><div class="sign">Signature of the Head of Training (DP): ______________________</div>${trainerSign()}</div>`;
+  const page = (title, body, hd = true) => `<section class="page">${hd ? letterHead("TEACHER'S FOLDER") : ''}<h2>${title}</h2>${body}</section>`;
+  const tbl = (head, rows) => `<table class="ft"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.join('')}</table>`;
+  const empty = n => Array.from({ length: n }, () => '<tr>' + '<td>&nbsp;</td>'.repeat(5) + '</tr>');
+  return `<div class="noprint">${back('#/', 'Home')}${head("For the administration · always up to date", "Teacher's folder")}<div class="actions">${NATIVE ? `<a class="btn primary" href="#/docs">${ic('file')} Folder PDF (Documents)</a>` : `<button class="primary" onclick="window.print()">${ic('printer')} Print / save as PDF</button>`}</div></div>
+  <div class="doc land">
+  <section class="page cover">${letterHead("TEACHER'S FOLDER")}<div class="covt"><div class="title">Teacher's Folder</div><div>Training year ${esc(DATA.year || '')}</div>
+    <table class="ft hd" style="max-width:640px;margin:24px auto 0"><tr><td><b>Trainer</b></td><td>${cell(t.nom)}</td></tr><tr><td><b>Staff number</b></td><td>${cell(t.matricule) || '—'}</td></tr><tr><td><b>Subject</b></td><td>English (Technical English / Business English)</td></tr><tr><td><b>Groups</b></td><td>${esc(G.map(g => g.code).join(', '))}</td></tr></table></div></section>
+  ${page('Trainer identification', `
+    ${tbl(['', '', '', ''], [`<tr><td><b>Full name</b></td><td>${cell(t.nom)}</td><td><b>Staff number</b></td><td>${cell(t.matricule)}</td></tr>`, `<tr><td><b>Recruitment date</b></td><td>${fmtL(t.dateRecrutement)}</td><td><b>Grade</b></td><td>${cell(t.grade)}</td></tr>`, `<tr><td><b>Diploma</b></td><td>${cell(t.diplome)}</td><td><b>Date obtained</b></td><td>${fmtL(t.dateDiplome)}</td></tr>`, `<tr><td><b>Original specialty</b></td><td>${cell(t.specialiteOrigine)}</td><td><b>Assigned specialty</b></td><td>${cell(t.specialiteAffectation)}</td></tr>`])}
+    <h3>Skills assessment results</h3>${tbl(['Modules', 'Level (mastered / initiated / beginner / not assessed)'], (DATA.competences || []).length ? DATA.competences.map(c => `<tr><td>${cell(c.module)}</td><td>${cell(c.niveau)}</td></tr>`) : ['<tr><td>&nbsp;</td><td></td></tr>'])}
+    <h3>Further training in the last two years</h3>${tbl(['Date', 'Place', 'Theme', 'Modules concerned', 'Fields'], (DATA.perfectionnement || []).length ? DATA.perfectionnement.map(p => `<tr><td>${fmtL(p.date)}</td><td>${cell(p.lieu)}</td><td>${cell(p.theme)}</td><td>${cell(p.modules)}</td><td>${cell(p.filieres)}</td></tr>`) : empty(1))}
+    <h3>Training during the current year</h3>${tbl(['Theme', 'Place', 'From', 'To', 'Days', 'Sessions to make up'], (DATA.formationsAnnee || []).length ? DATA.formationsAnnee.map(p => `<tr><td>${cell(p.theme)}</td><td>${cell(p.lieu)}</td><td>${fmtL(p.du)}</td><td>${fmtL(p.au)}</td><td>${cell(p.jours)}</td><td>${cell(p.recup)}</td></tr>`) : ['<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>'])}
+    <h3>Other activities this year</h3>${tbl(['Activity (class council, internship follow-up…)', 'Place', 'Date and time', 'Duration', 'Notes'], (DATA.activites || []).length ? DATA.activites.map(p => `<tr><td>${cell(p.activite)}</td><td>${cell(p.lieu)}</td><td>${cell(p.date)}</td><td>${cell(p.duree)}</td><td>${cell(p.obs)}</td></tr>`) : empty(2))}`)}
+  ${page('Modules taught and timetable', `
+    ${tbl(['N°', 'Module', 'Field', 'Group', 'Hours', 'Start', 'End'], G.map((g, i) => `<tr><td>${i + 1}</td><td>${cell(g.module)}${g.moduleCode ? ' (' + cell(g.moduleCode) + ')' : ''}</td><td>${cell(g.filiere)}</td><td>${cell(g.code)}</td><td>${g.hours} h</td><td>${fmtL(g.startDate || (g.sessions[0] || {}).plannedDate)}</td><td>${fmtL(g.endDate || (g.sessions[g.sessions.length - 1] || {}).plannedDate)}</td></tr>`).concat([`<tr><td colspan="4" style="text-align:right"><b>Total</b></td><td><b>${G.reduce((a, g) => a + (+g.hours || 0), 0)} h</b></td><td colspan="2"></td></tr>`]))}
+    <h3>Sources used</h3>${tbl(['Module / group', 'Official programme', 'Books', 'Websites', 'Own documents'], G.map(g => `<tr><td>${cell(g.module)} · ${cell(g.code)}</td><td>${cell(g.sources?.drif)}</td><td>${cell(g.sources?.urd)}</td><td>${cell(g.sources?.internet)}</td><td>${cell(g.sources?.personnels) || 'Lessons, slides and audio prepared by the trainer'}</td></tr>`))}
+    <h3>Weekly timetable</h3>${tbl(['Group', 'Days and times', 'Room'], G.map(g => `<tr><td>${cell(g.code)}</td><td>${esc(typeof slotsTxt === 'function' && g.slots ? slotsTxt(g.slots) : [g.day, g.time].filter(Boolean).join(' '))}</td><td>${cell(g.room)}</td></tr>`))}
+    <p class="small muted">The timetable signed by the Head of Training and the field schedules are attached on paper.</p>${dp}`)}
+  ${G.map(g => { let cum = 0; return page(`Planning and follow-up of the module · ${cell(g.code)}`, `
+    <table class="ft hd"><tr><td><b>Field:</b> ${cell(g.filiere)}</td><td><b>Module:</b> ${cell(g.module)}</td><td><b>Group:</b> ${cell(g.code)} · ${cell(g.niveau)} · ${roster(g).length || g.effectif || '—'} trainees</td></tr>
+    <tr><td><b>Module hours:</b> ${g.hours} h</td><td><b>Number of sessions:</b> ${g.sessions.length} × ${String(g.sessionLength || 2.5).replace('.5', ' h 30').replace(/^(\d+)$/, '$1 h')}</td><td><b>Assessments:</b> ${esc(g.assessments.filter(a => a.type !== 'Diagnostic').map(a => `${a.type}${a.format === 'Oral' ? ' oral' : ''} (S${a.afterSession})`).join(' · '))}</td></tr>
+    ${g.objectif ? `<tr><td colspan="3"><b>Module objective:</b> ${cell(g.objectif)}</td></tr>` : ''}</table>
+    <table class="ft pl"><colgroup><col style="width:3%"><col style="width:8%"><col style="width:27%"><col style="width:5%"><col style="width:8%"><col><col style="width:5%"><col style="width:5%"><col style="width:10%"></colgroup>
+    <tr><th colspan="4">Planned</th><th colspan="5">Carried out</th></tr>
+    <tr><th>N°</th><th>Date</th><th>Operational objective of the session</th><th>Hours</th><th>Date</th><th>Content covered</th><th>Hours</th><th>Total</th><th>Absent trainees</th></tr>
+    ${g.sessions.map(s => { const h = s.doneDate ? (s.doneHours ?? s.hours) : 0; cum += h; const tests = assessFor(g, s.n).map(a => a.type + (a.format === 'Oral' ? ' oral' : '')).join(' + ');
+      const notes = lines(s.contentDone), nxt = s.nextPrep || (s.reflection || {}).next;
+      return `<tr><td class="c"><b>${s.n}</b></td><td>${fmtS(s.plannedDate)}</td><td>${esc(objShort(s))}${tests ? ` <b>(${esc(tests)})</b>` : ''}${isTeams(s) ? ' <i>(online – Teams)</i>' : ''}</td><td class="c">${s.hours}</td>
+      <td>${s.doneDate ? fmtS(s.doneDate) : ''}</td><td>${notes.map(x => `<div>- ${esc(x)}</div>`).join('')}${s.doneDate || nxt ? `<div class="nx"><b>To prepare for next session:</b> ${esc(nxt || '')}</div>` : ''}</td>
+      <td class="c">${s.doneDate ? h : ''}</td><td class="c">${s.doneDate ? cum : ''}</td><td class="small">${s.doneDate ? esc(absentNames(g, s)) || '—' : ''}</td></tr>`; }).join('')}</table>${dp}`); }).join('')}
+  ${page('Monthly summary of hours taught', tbl(['Group', 'Module hours', ...months], G.map(g => `<tr><td>${cell(g.code)}</td><td class="c">${g.hours}</td>${months.map((_, i) => `<td class="c">${cumul(g, monthEnd(i)) || ''}</td>`).join('')}</tr>`)) + dp)}
+  ${page('Planning and follow-up of the assessments', `<h3>Continuous assessments (CC)</h3>${tbl(['Group', 'CC1 planned', 'CC1 done', 'CC2 planned', 'CC2 done', 'Marks returned'], G.map(g => { const a = k => g.assessments.find(x => x.type === k) || {}; return `<tr><td>${cell(g.code)}</td><td>${fmtS(a('CC1').plannedDate)}${a('CC1').format === 'Oral' ? ' (oral)' : ''}</td><td>${fmtS(a('CC1').doneDate)}</td><td>${fmtS(a('CC2').plannedDate)}${a('CC2').format === 'Oral' ? ' (oral)' : ''}</td><td>${fmtS(a('CC2').doneDate)}</td><td>${fmtS(a('CC2').gradesReturned || a('CC1').gradesReturned)}</td></tr>`; }))}
+    <h3>End-of-module exams (EFM)</h3>${tbl(['Group', 'Proposal validated (20 days before)', 'Planned date', 'Date done', 'Marks and papers returned', 'Signature of the DP'], G.map(g => { const e = g.assessments.find(x => x.type === 'EFM') || {}; return `<tr><td>${cell(g.code)}</td><td>${e.proposalSent ? fmtS(e.proposalSent) : e.plannedDate ? 'by ' + fmtS(addDays(e.plannedDate, -20)) : ''}</td><td>${fmtS(e.plannedDate)}</td><td>${fmtS(e.doneDate)}</td><td>${fmtS(e.gradesReturned)}</td><td></td></tr>`; }))}${dp}`)}
+  ${G.map(g => { const st = roster(g), M = g.marks || {}; return page(`Marks · ${cell(g.code)}`, `<table class="ft hd"><tr><td><b>Field:</b> ${cell(g.filiere)}</td><td><b>Module:</b> ${cell(g.module)}</td><td><b>Hours planned / taught:</b> ${g.hours} h / ${g.sessions.reduce((a, s) => a + (s.doneDate ? (s.doneHours ?? s.hours) : 0), 0)} h</td></tr></table>
+    ${tbl(['N°', 'Trainee', 'CC1 /20', 'CC2 /20', 'CC average', 'EFM /40', 'Module average /20', 'Comment'], st.map((s, i) => { const k = M[s.id] || {}, cc = [k.cc1, k.cc2].filter(v => v != null && v !== ''), ca = cc.length ? cc.reduce((a, b) => a + +b, 0) / cc.length : null, ef = k.efm != null && k.efm !== '' ? +k.efm : null, mod = ca != null && ef != null ? (ca + ef / 2) / 2 : null;
+      return `<tr><td class="c">${i + 1}</td><td>${cell(s.name)}</td><td class="c">${k.cc1 ?? ''}</td><td class="c">${k.cc2 ?? ''}</td><td class="c">${ca != null ? ca.toFixed(2) : ''}</td><td class="c">${ef ?? ''}</td><td class="c">${mod != null ? mod.toFixed(2) : ''}</td><td class="small">${esc((g.appr || {})[s.id] || '')}</td></tr>`; }))}
+    <h3>Absences by month</h3>${tbl(['N°', 'Trainee', ...months, 'Total'], st.map((s, i) => { const by = months.map(() => 0); g.sessions.forEach(x => { if (x.doneDate && (x.absents || []).includes(s.id)) by[mIdx(x.doneDate)]++; }); const tot = by.reduce((a, b) => a + b, 0); return `<tr><td class="c">${i + 1}</td><td>${cell(s.name)}</td>${by.map(v => `<td class="c">${v || ''}</td>`).join('')}<td class="c"><b>${tot}</b></td></tr>`; }))}${dp}`); }).join('')}
+  </div>
+  <div class="doc">${G.map(g => g.sessions.filter(s => s.prep).map(s => ficheDoc(g, s)).join('')).join('')}</div>`;
 }
-
+const fmtS = d => d ? parseD(d).toLocaleDateString('en-GB') : '';
