@@ -98,6 +98,37 @@ button.primary,a.btn.primary,.btn.primary{background:linear-gradient(180deg,#169
 .pwords{display:grid;gap:8px;margin-top:8px}.pw{border:1px solid var(--line,#E2EAEE);border-radius:12px;padding:8px 10px}.pw .fr{float:right;font-size:12px;font-weight:700;color:var(--teal);cursor:pointer}.pw .fr span{display:none;margin-left:6px;color:#17323A;font-weight:500}.pw .fr.on span{display:inline}
 .slipf{display:grid;gap:6px;margin-top:8px;background:#FFFDF6;border:1px solid #E9DFC0;border-radius:12px;padding:10px}.slipf label{display:flex;gap:8px;align-items:center}.slipf label span{width:90px;font-weight:700;font-size:13px;color:#6B5A2D}.slipf input{flex:1}
 .objc{border-left:5px solid #F07A49}.dmodes{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.dlines p.on,.rtext span.on{background:#FFF1E6;border-radius:6px}.rtext{line-height:1.8}
+
+/* animated lesson summary */
+.printonly{display:none}@media print{.printonly{display:block}.asum{display:none!important}}
+.asum{max-width:860px;margin:0 auto}
+.ahero{position:relative;overflow:hidden;border-radius:22px;padding:22px 20px 16px;color:#fff;background:linear-gradient(135deg,#14484E,#0F7B7B 60%,#1F9C93);background-size:200% 200%;animation:hg 9s ease infinite;box-shadow:0 14px 30px -14px rgba(20,72,78,.6)}
+.ahero::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:22px 22px;pointer-events:none}
+.ahero .sub{color:#CFE9E6}.ahero h1{color:#fff;margin:2px 0 10px;font-size:24px;animation:up .7s .15s both}
+.anum{display:inline-block;font:800 13px Montserrat,sans-serif;background:#F07A49;border-radius:99px;padding:4px 12px;margin-top:6px;animation:pop .6s both}
+.rail{display:flex;gap:6px;position:relative;z-index:1;flex-wrap:wrap}.rail a{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:rgba(255,255,255,.14);cursor:pointer;transition:.25s;animation:pop .5s both}.rail a:nth-child(2){animation-delay:.08s}.rail a:nth-child(3){animation-delay:.16s}.rail a:nth-child(4){animation-delay:.24s}.rail a:nth-child(5){animation-delay:.32s}.rail a:nth-child(6){animation-delay:.4s}.rail a.on{background:#fff;transform:translateY(-3px) scale(1.08)}
+.asec{background:#fff;border-radius:20px;padding:16px 18px;margin:14px 0;box-shadow:0 8px 24px -18px rgba(20,72,78,.5);opacity:0;transform:translateY(26px);transition:opacity .6s,transform .6s cubic-bezier(.2,.8,.2,1),box-shadow .4s;scroll-margin-top:70px}
+.asec.in{opacity:1;transform:none}.asec.focus{box-shadow:0 0 0 3px #F07A49,0 12px 30px -16px rgba(240,122,73,.6)}
+.asec h2{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:18px}.ai{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:#E6F3F2;font-size:18px;transform:scale(0) rotate(-30deg);transition:transform .5s .15s cubic-bezier(.3,1.6,.5,1)}.asec.in .ai{transform:none}
+.ticks{list-style:none;padding:0;margin:0}.ticks li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;opacity:0;transform:translateX(-14px);transition:.45s calc(.25s + var(--i)*.35s)}.asec.in .ticks li{opacity:1;transform:none}
+.tk{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:#fff;background:#C9D9DB;transition:background .3s calc(.5s + var(--i)*.35s),transform .3s calc(.5s + var(--i)*.35s)}.asec.in .tk{background:#1E9A6B;transform:scale(1.15)}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.wcard{position:relative;height:96px;border:0;padding:0;background:none;perspective:700px;cursor:pointer;opacity:0;transform:translateY(18px) rotate(-3deg);transition:opacity .4s calc(var(--i)*.07s),transform .5s calc(var(--i)*.07s)}.asec.in .wcard{opacity:1;transform:none}
+.wcard .wf,.wcard .wb{position:absolute;inset:0;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;backface-visibility:hidden;transition:transform .55s cubic-bezier(.3,1.3,.5,1);text-align:center}
+.wcard .wf{background:linear-gradient(160deg,#0F7B7B,#14484E);color:#fff;font-size:16px}.wcard .wf i{font-style:normal;font-size:13px;opacity:.85}
+.wcard .wb{background:#FFF4EC;color:#14484E;transform:rotateY(180deg);border:1px solid #F7D3BE}.wcard .wb em{font-size:12px;color:#5B6B70}
+.wcard.flip .wf{transform:rotateY(-180deg)}.wcard.flip .wb{transform:rotateY(0)}
+.rule{display:flex;gap:10px;background:#FFF8E6;border:1px solid #F3E1AE;border-radius:14px;padding:10px 12px;margin-bottom:10px}.rule p{margin:0}.bulb{font-size:22px;animation:glow 2.4s infinite}
+.tex{font:500 15px/1.5 Inter,sans-serif;background:#F1F7F8;border-left:4px solid #0F7B7B;border-radius:10px;padding:9px 12px;margin:7px 0;min-height:22px}.caret{display:inline-block;width:2px;height:1em;background:#F07A49;vertical-align:-2px;margin-left:1px;animation:blink .8s steps(1) infinite}.tex.done .caret{display:none}
+.gnote{opacity:0;transition:.5s calc(1.2s + var(--i)*.3s);color:#5B6B70;font-size:14px}.asec.in .gnote{opacity:1}
+.chat{display:flex;flex-direction:column;gap:10px}.bub{max-width:86%;border-radius:18px;padding:10px 13px;opacity:0;transform:scale(.85) translateY(10px);transform-origin:left bottom;transition:.45s calc(.2s + var(--i)*.45s) cubic-bezier(.3,1.4,.5,1)}.bub.l{background:#E6F3F2;border-bottom-left-radius:5px}.bub.r{align-self:flex-end;background:#FFEEE3;border-bottom-right-radius:5px;transform-origin:right bottom}.asec.in .bub{opacity:1;transform:none}
+.bub .fn{display:block;font:700 11px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#0F7B7B;margin-bottom:3px}.bub.r .fn{color:#C9562A}.bub .say{display:block;cursor:pointer}.bub .say i{font-style:normal;font-size:12px;opacity:.6}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}.note{background:#FFF3B0;border-radius:4px 4px 14px 4px;padding:12px;box-shadow:0 6px 12px -8px rgba(0,0,0,.35);transform:translateY(-30px) rotate(0);opacity:0;transition:.55s calc(var(--i)*.18s) cubic-bezier(.3,1.5,.5,1)}.asec.in .note{opacity:1;transform:rotate(var(--r))}
+.hwbox{background:#FFF4EC;border:2px dashed #F07A49;border-radius:14px;padding:12px;animation:pulse 2.6s infinite}
+.aend{text-align:center;font:700 16px Montserrat,sans-serif;color:#14484E;padding:18px 0 30px}.aend button{display:block;margin:10px auto 0}
+@keyframes hg{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}@keyframes up{from{opacity:0;transform:translateY(12px)}}@keyframes pop{from{opacity:0;transform:scale(.4)}}
+@keyframes blink{50%{opacity:0}}@keyframes glow{0%,100%{filter:none}50%{filter:drop-shadow(0 0 6px #F5C24C)}}@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(240,122,73,.35)}50%{box-shadow:0 0 0 8px rgba(240,122,73,0)}}
+@media (prefers-reduced-motion:reduce){.asum *,.ahero{animation:none!important;transition:none!important}.asec,.ticks li,.wcard,.bub,.note,.gnote{opacity:1!important;transform:none!important}}
 </style>
 </head>
 <body>
@@ -257,17 +288,52 @@ function vLesson(s) {
   ${(s.recap || {}).homework ? `<h2>Homework from class</h2><div class="card">${esc(s.recap.homework)}</div>` : ''}`;
 }
 function vSummary(s) {
-  const r = s.recap || {}, m = s.summary || {}, g = m.grammar || (r.grammar ? { title: r.grammar } : null);
-  return `<div class="sumbar noprint"><button data-back>${si('back')} Back</button><button class="primary" data-print>Download (PDF)</button></div>
-  <div class="card sum"><div class="sub">${esc(D.group.etab)} · ${esc(D.group.code)} · ${esc(D.group.module || 'English')} · ${esc(D.teacher)}</div><h1>S${s.n} · ${esc(s.title)}</h1><div class="sub">${esc(fmt(s.date))} · ${esc(D.trainee.name)}</div>
+  const r = s.recap || {}, m = s.summary || {}, g = m.grammar || (r.grammar ? { title: r.grammar } : null), V = r.vocab || [], P = m.phrases || [];
+  const secs = [];
+  if ((m.objectives || []).length || s.objective) secs.push(['learn', '🎯', 'What I learned', `<ul class="ticks">${((m.objectives || []).length ? m.objectives : [s.objective]).map((o, i) => `<li style="--i:${i}"><span class="tk">✓</span>${esc(o)}</li>`).join('')}</ul>`]);
+  if (V.length) secs.push(['words', '🔤', 'Key words', `<p class="sub">Tap a card to see the French and an example.</p><div class="wgrid">${V.map((v, i) => `<button class="wcard" style="--i:${i}" data-wflip><span class="wf"><b>${esc(v.term)}</b><i data-sayw="${esc(v.term)}">🔊</i></span><span class="wb"><b>${esc(v.fr)}</b>${v.ex ? `<em>${esc(v.ex)}</em>` : ''}</span></button>`).join('')}</div>`]);
+  if (g) secs.push(['grammar', '🧩', 'Grammar · ' + g.title, `${g.rule ? `<div class="rule"><span class="bulb">💡</span><p>${esc(g.rule)}</p></div>` : ''}${(g.examples || []).map((x, i) => `<div class="tex" style="--i:${i}" data-type="${esc(x)}"><span class="tt"></span><span class="caret"></span></div>`).join('')}${(g.notes || []).map((x, i) => `<p class="gnote" style="--i:${i}">${esc(x)}</p>`).join('')}`]);
+  if (P.length) secs.push(['phrases', '💬', 'Useful phrases', `<div class="chat">${P.map((p, i) => `<div class="bub ${i % 2 ? 'r' : 'l'}" style="--i:${i}"><span class="fn">${esc(p.fn)}</span>${(Array.isArray(p.ex) ? p.ex : [p.ex]).map(e => `<span class="say" data-sayw="${esc(e)}">${esc(e)} <i>🔊</i></span>`).join('')}</div>`).join('')}</div>`]);
+  if (r.reading) secs.push(['reading', '📖', 'Reading', `<p>${esc(r.reading)}${m.reading ? ` — ${esc(m.reading)}` : ''}</p>`]);
+  if ((m.tips || []).length) secs.push(['tips', '📌', 'Remember', `<div class="notes">${m.tips.map((t, i) => `<div class="note" style="--i:${i};--r:${[-2, 1.5, -1, 2][i % 4]}deg">${esc(t)}</div>`).join('')}</div>`]);
+  if (r.homework) secs.push(['hw', '📝', 'Homework', `<div class="hwbox">${esc(r.homework)}</div>`]);
+  return `<div class="sumbar noprint"><button data-back>${si('back')} Back</button><button data-sumplay>▶ Play the summary</button><button class="primary" data-print>Download (PDF)</button></div>
+  <div class="asum noprint"><div class="ahero"><div class="sub">${esc(D.group.code)} · ${esc(fmt(s.date))}</div><div class="anum">S${s.n}</div><h1>${esc(s.title)}</h1><div class="rail">${secs.map(x => `<a data-jump="${x[0]}" title="${esc(x[2])}">${x[1]}</a>`).join('')}</div></div>
+  ${secs.map(x => `<section class="asec" id="as-${x[0]}"><h2><span class="ai">${x[1]}</span>${esc(x[2])}</h2>${x[3]}</section>`).join('')}
+  <div class="aend">🎉 That's the lesson! <button data-hwgo="${s.n}" ${s.hw && s.hw.open && !s.hwSub ? '' : 'hidden'}>Do the homework</button></div></div>
+  <div class="card sum printonly"><div class="sub">${esc(D.group.etab)} · ${esc(D.group.code)} · ${esc(D.group.module || 'English')} · ${esc(D.teacher)}</div><h1>S${s.n} · ${esc(s.title)}</h1><div class="sub">${esc(fmt(s.date))} · ${esc(D.trainee.name)}</div>
   ${(m.objectives || []).length || s.objective ? `<h2>What I learned</h2>${(m.objectives || []).length ? `<ul>${m.objectives.map(o => `<li>${esc(o)}</li>`).join('')}</ul>` : `<p>${esc(s.objective)}</p>`}` : ''}
-  ${(r.vocab || []).length ? `<h2>Key words</h2><table><tr><th>English</th><th>Français</th><th>Example</th></tr>${r.vocab.map(v => `<tr><td><b>${esc(v.term)}</b></td><td>${esc(v.fr)}</td><td>${esc(v.ex || '')}</td></tr>`).join('')}</table>` : ''}
+  ${V.length ? `<h2>Key words</h2><table><tr><th>English</th><th>Français</th><th>Example</th></tr>${V.map(v => `<tr><td><b>${esc(v.term)}</b></td><td>${esc(v.fr)}</td><td>${esc(v.ex || '')}</td></tr>`).join('')}</table>` : ''}
   ${g ? `<h2>Grammar · ${esc(g.title)}</h2>${g.rule ? `<p>${esc(g.rule)}</p>` : ''}${(g.examples || []).map(x => `<div class="ex">${esc(x)}</div>`).join('')}${(g.notes || []).map(x => `<p class="sub">• ${esc(x)}</p>`).join('')}` : ''}
-  ${(m.phrases || []).length ? `<h2>Useful phrases</h2><table>${m.phrases.map(p => `<tr><td><b>${esc(p.fn)}</b></td><td>${(Array.isArray(p.ex) ? p.ex : [p.ex]).map(esc).join('<br>')}</td></tr>`).join('')}</table>` : ''}
+  ${P.length ? `<h2>Useful phrases</h2><table>${P.map(p => `<tr><td><b>${esc(p.fn)}</b></td><td>${(Array.isArray(p.ex) ? p.ex : [p.ex]).map(esc).join('<br>')}</td></tr>`).join('')}</table>` : ''}
   ${r.reading ? `<h2>Reading</h2><p>${esc(r.reading)}${m.reading ? ` — ${esc(m.reading)}` : ''}</p>` : ''}
   ${(m.tips || []).length ? `<h2>Remember</h2><ul>${m.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
   ${r.homework ? `<h2>Homework</h2><p>${esc(r.homework)}</p>` : ''}</div>`;
 }
+/* animated summary: sections come in as they scroll into view; grammar examples type themselves; "Play" walks through it and reads it aloud */
+const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+let SUMIO = null, SUMPLAY = null;
+function typeIn(el) { if (el.dataset.done) return; el.dataset.done = 1; const t = el.dataset.type, out = el.querySelector('.tt'); if (RM()) { out.textContent = t; return; } let k = 0; const step = () => { out.textContent = t.slice(0, ++k); if (k < t.length) setTimeout(step, 22 + Math.random() * 30); else el.classList.add('done'); }; setTimeout(step, 250 + (+getComputedStyle(el).getPropertyValue('--i') || 0) * 500); }
+function animSum() {
+  if (SUMIO) { SUMIO.disconnect(); SUMIO = null; }
+  const secs = document.querySelectorAll('.asec'); if (!secs.length) return;
+  if (RM() || !('IntersectionObserver' in window)) { secs.forEach(x => x.classList.add('in')); document.querySelectorAll('.tex').forEach(typeIn); return; }
+  SUMIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); e.target.querySelectorAll('.tex').forEach(typeIn); const a = document.querySelector(`[data-jump="${e.target.id.slice(3)}"]`); document.querySelectorAll('[data-jump]').forEach(b => b.classList.toggle('on', b === a)); } }), { threshold: 0.18 });
+  secs.forEach(x => SUMIO.observe(x));
+}
+async function playSum() {
+  const id = SUMPLAY = Date.now(), secs = [...document.querySelectorAll('.asec')], btn = document.querySelector('[data-sumplay]'); if (btn) btn.textContent = '⏸ Stop';
+  for (const sec of secs) { if (SUMPLAY !== id) break; sec.scrollIntoView({ behavior: RM() ? 'auto' : 'smooth', block: 'start' }); sec.classList.add('in', 'focus'); await new Promise(r => setTimeout(r, 700));
+    const lines = sec.id === 'as-words' ? [...sec.querySelectorAll('.wcard')].map(c => { c.classList.add('flip'); return c.querySelector('.wf b').textContent; }) : sec.id === 'as-grammar' ? [...sec.querySelectorAll('.rule p, .tex')].map(x => x.dataset.type || x.textContent) : sec.id === 'as-phrases' ? [...sec.querySelectorAll('.say')].map(x => x.textContent.replace('🔊', '')) : [...sec.querySelectorAll('li, p, .note, .hwbox')].map(x => x.textContent.replace('✓', ''));
+    for (const t of lines.slice(0, 12)) { if (SUMPLAY !== id) break; await sayP(t.trim(), 0.92); await new Promise(r => setTimeout(r, 250)); }
+    sec.classList.remove('focus'); }
+  if (SUMPLAY === id) SUMPLAY = null; if (btn) btn.textContent = '▶ Play the summary';
+}
+document.addEventListener('click', e => { const sw = e.target.closest('.asum [data-sayw]'); if (sw) { e.stopPropagation(); return say(sw.dataset.sayw); } const t = e.target.closest('[data-wflip],[data-sumplay],[data-jump],[data-hwgo]'); if (!t) return;
+  if ('wflip' in t.dataset) { t.classList.toggle('flip'); return; }
+  if ('sumplay' in t.dataset) { if (SUMPLAY) { SUMPLAY = null; speechSynthesis.cancel(); t.textContent = '▶ Play the summary'; } else playSum(); return; }
+  if (t.dataset.jump) { const x = document.getElementById('as-' + t.dataset.jump); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  if (t.dataset.hwgo) { SUMPLAY = null; speechSynthesis.cancel(); view = { kind: 'hw', src: 'hw', n: +t.dataset.hwgo, from: view && view.from }; scrollTo(0, 0); render(); } });
 /* ---------- homework ---------- */
 const KIND = { vocab: 'Vocabulary', grammar: 'Grammar', functions: 'Useful language', reading: 'Reading', listening: 'Listening', writing: 'Writing', speaking: 'Speaking' };
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -644,6 +710,7 @@ function render() {
     document.body.classList.toggle('intest', !!(view && view.kind === 'ot' && OT));
     app.innerHTML = view && view.kind === 'ot' && OT ? vOT() : view && view.kind === 'otjoin' ? vOTJoin(view.type) : view && view.kind === 'otres' ? vOTRes() : quiz && quiz.kind ? vQuizX() : view && view.kind === 'live' ? vLive() : vs && view.kind === 'catch' ? vCatch(vs) : vs && view.kind === 'lesson' ? vLesson(vs) : vs && view.kind === 'sum' ? vSummary(vs) : vs && view.kind === 'hw' ? vDoHw(vs) : tab === 'lessons' ? vLessons() : tab === 'homework' ? vHomework() : tab === 'practice' ? vPractice() : tab === 'me' ? vMe() : vHome();
     app.classList.toggle('sub-view', sub);
+    if (view && view.kind === 'sum') setTimeout(animSum, 30); else if (SUMPLAY) { SUMPLAY = null; try { speechSynthesis.cancel(); } catch { } }
     const todo = D.sessions.filter(x => x.hw && x.hw.open && !x.hwSub).length + D.sessions.filter(x => x.prepPack && !x.done && !x.prepSub).length;
     tabs.hidden = sub; tabs.innerHTML = `<span class="tbrand"><img src="icons/mark.png" alt=""><b>English</b><span>${esc(D.group.code)}</span></span>` + [['home', 'Home', 'home'], ['lessons', 'Lessons', 'book'], ['homework', 'Homework', 'clip', todo], ['practice', 'Practice', 'bulb'], ['me', 'Me', 'user']].map(([k, l, i, n]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${si(i)}${n ? `<span class="dot">${n}</span>` : ''}${l}</button>`).join('');
   }
