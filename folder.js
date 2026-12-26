@@ -74,13 +74,16 @@ function tfTimeline(g, s) {
   <div class="tf-barl"><span>0 min</span><span>${steps.length} steps</span><span>${total} min</span></div>
   <div class="tf-tl">${steps.map(x => { const from = at; at += x.m; return `<div class="tf-st"><div class="tf-stm ${x.k === 's' ? 'o' : ''}"><b>${x.m}'</b><span>${from}–${at}</span></div><div class="tf-stb k-${x.k}"><div class="tf-sth"><b>${esc(x.t)}</b>${x.tag ? `<span class="tf-tag ${x.k === 's' ? 'o' : ''}">${esc(x.tag)}</span>` : ''}</div><p>${x.body}</p></div></div>`; }).join('')}</div>`;
 }
-function ficheDoc(g, s) {
-  const proj = s.prep && s.prep.project, sp = s.prep || {}, place = isTeams(s) ? 'Online · Microsoft Teams' : (s.room || g.room ? 'Room ' + esc(s.room || g.room) : '');
-  const right = `${esc(fmtL(s.doneDate || s.plannedDate))}${s.plannedTime ? ' · ' + esc(s.plannedTime) : ''}<br>${[place, roster(g).length + ' trainees', g.niveau ? esc(g.niveau) : ''].filter(Boolean).join(' · ')}`;
-  return `<section class="tf-page tf-lp"><header class="tf-band"><b class="tf-sess"><small>SESSION</small>${s.n}</b><div class="tf-ht"><small>Lesson plan · ${esc(g.code)} · ${esc(g.module || 'Technical English')}</small><h2>${esc(s.title || 'Session ' + s.n)}</h2></div><div class="tf-hr">${right}</div></header><div class="tf-rule"></div>
-  <div class="tf-body"><div class="tf-obj"><small>Operational objective</small><p>${esc(objFull(s)) || '—'}</p></div>
-  <div class="tf-meta2">${sp.prerequis ? `<span><b>Prerequisites:</b> ${esc(sp.prerequis)}</span>` : ''}${sp.supports ? `<span><b>Materials:</b> ${esc(sp.supports)}</span>` : ''}${proj ? `<span><b>Module project:</b> ${esc(proj)}</span>` : ''}<span><b>Field:</b> ${esc(g.filiere || '')} · <b>Session</b> ${s.n} of ${g.sessions.length} · ${tfHours(s.hours)}</span></div>
-  ${tfTimeline(g, s)}</div>${tfSign(true)}</section>`;
+function ficheDoc(g, s) { // official OFPPT lesson plan model (layout kept), in the folder's colours and fonts
+  const yr = String(g.niveau || g.annee || ''), y = /3/.test(yr) ? 3 : /2/.test(yr) ? 2 : 1, box = k => `<span class="tf-box ${y === k ? 'on' : ''}"></span>`;
+  const proj = s.prep && s.prep.project, place = isTeams(s) ? ' · online (Microsoft Teams)' : '';
+  return `<section class="tf-page tf-off"><div class="tf-lh"><img src="icons/ofppt.png" alt="OFPPT"><div><b>Office de la Formation Professionnelle<br>et de la Promotion du Travail</b><span>${esc(tfEtab())}</span></div><h2>LESSON PLAN</h2></div><div class="tf-rule"></div>
+  <div class="tf-body">
+  <table class="tf-ot"><tr><td><b>Session date:</b> ${esc(fmtL(s.doneDate || s.plannedDate))}</td><td class="r"><b>Session duration:</b> ${tfHours(s.hours)}${s.plannedTime ? ' (' + esc(s.plannedTime) + ')' : ''}${place}</td></tr></table>
+  <table class="tf-ot"><tr><td><b>Field:</b> ${esc(g.filiere || '')}</td><td><b>Year:</b> ${box(1)} 1st ${box(2)} 2nd ${box(3)} 3rd</td><td class="r"><b>Group:</b> ${esc(g.code)}</td></tr>
+  <tr><td colspan="3"><b>Module:</b> ${esc(g.module || 'Technical English')} – Session ${s.n} of ${g.sessions.length}${s.title ? ' – ' + esc(s.title) : ''}</td></tr></table>
+  <div class="tf-obj"><small>Session objective</small><p>${esc(objFull(s)) || '—'}</p>${proj ? `<div class="tf-proj"><b>Module project (Speak up):</b> ${esc(proj)}</div>` : ''}</div>
+  ${ficheBody(g, s)}</div>${tfSign(true)}</section>`;
 }
 function vClasseur() {
   const t = DATA.trainer || {}, G = DATA.groups.filter(g => !g.archivedStub), cell = v => esc(v || '');
