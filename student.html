@@ -712,6 +712,10 @@ async function audioBlobUrl(id, api) {
     const url = URL.createObjectURL(await r.blob()); AUD.set(id, url); return url;
   } catch (e) { console.warn('audio', e); return null; }
 }
+const ARATE = {};   // speed chosen for each audio (kept when the page redraws or the audio reloads)
+document.addEventListener('play', e => { const a = e.target; if (a.tagName !== 'AUDIO') return; const r = ARATE[a.dataset.aid || a.id]; if (r) a.playbackRate = a.defaultPlaybackRate = r; }, true);
+document.addEventListener('loadedmetadata', e => { const a = e.target; if (a.tagName !== 'AUDIO') return; const r = ARATE[a.dataset.aid || a.id]; if (r) a.playbackRate = a.defaultPlaybackRate = r; }, true);
+function setRate(a, v) { if (!a) return; ARATE[a.dataset.aid || a.id] = v; a.defaultPlaybackRate = v; a.playbackRate = v; }
 function hydrateAudio(api) {
   document.querySelectorAll('audio[src*="drive.google.com/uc"]').forEach(a => {
     let id = ''; try { id = new URL(a.src).searchParams.get('id'); } catch { } if (!id || !api) return;
@@ -724,11 +728,11 @@ new MutationObserver(() => { clearTimeout(window.__audT); window.__audT = setTim
 
 /* model dialogue: listen (Gemini audio), repeat line by line, or "your turn" (one role muted) — line practice uses the phone's voice */
 function dialogueBlock(s) { const L = s.dialogue, roles = [...new Set((L.lines || []).map(l => l[0]))];
-  return `<h2>Model dialogue <span class="sub">· ${esc(L.title || '')}</span></h2><div class="card">${L.audio ? `<audio controls preload="none" src="${audioUrl(L.audio)}" style="width:100%"></audio>` : ''}
+  return `<h2>Model dialogue <span class="sub">· ${esc(L.title || '')}</span></h2><div class="card">${L.audio ? `<audio controls preload="none" src="${audioUrl(L.audio)}" style="width:100%" id="da${s.n}"></audio><div style="display:flex;gap:6px;margin:6px 0"><button data-lrate="da${s.n}" data-v="0.75">Slower</button><button data-lrate="da${s.n}" data-v="1">Normal</button></div>` : ''}
   <div class="dmodes"><button data-dmode="${s.n}|repeat">🔁 Repeat after each line</button>${roles.map(r => `<button data-dmode="${s.n}|${esc(r)}">🎭 I am ${esc(r)}</button>`).join('')}</div><p class="sub">Repeat: listen, then say the line in the pause. “I am…”: the phone says the other part and stops for yours.</p>
   <div class="dlines">${(L.lines || []).map((l, i) => `<p data-dl="${i}"><b>${esc(l[0])}:</b> ${esc(l[1])}</p>`).join('')}</div></div>`; }
 function readingBlock(s) { const R = s.reading;
-  return `<h2>Reading <span class="sub">· ${esc(R.title || '')}</span></h2><div class="card">${R.audio ? `<audio controls preload="none" src="${audioUrl(R.audio)}" style="width:100%"></audio>` : ''}<div style="margin:6px 0"><button data-rdread="${s.n}">🔊 Read it to me, sentence by sentence</button></div>
+  return `<h2>Reading <span class="sub">· ${esc(R.title || '')}</span></h2><div class="card">${R.audio ? `<audio controls preload="none" src="${audioUrl(R.audio)}" style="width:100%" id="ra${s.n}"></audio><div style="display:flex;gap:6px;margin:6px 0"><button data-lrate="ra${s.n}" data-v="0.75">Slower</button><button data-lrate="ra${s.n}" data-v="1">Normal</button></div>` : ''}<div style="margin:6px 0"><button data-rdread="${s.n}">🔊 Read it to me, sentence by sentence</button></div>
   <div class="rtext">${String(R.text || '').split(/(?<=[.!?])\s+/).map((x, i) => `<span data-rs="${i}">${esc(x)} </span>`).join('')}</div></div>`; }
 let DLG = null;
 function sayP(text, rate) { return new Promise(ok => { try { const u = new SpeechSynthesisUtterance(text); u.lang = 'en-GB'; u.rate = (rate || 0.9) * RATE(); const v = speechSynthesis.getVoices().find(x => /^en(-|_)GB/i.test(x.lang)) || speechSynthesis.getVoices().find(x => /^en/i.test(x.lang)); if (v) u.voice = v; u.onend = ok; u.onerror = ok; speechSynthesis.speak(u); } catch { ok(); } }); }
@@ -766,7 +770,7 @@ function talkCard() {
 const PREF = () => LS.get('st.pref', { size: 0, rate: 1, lite: false, help: 'en' });
 const setPref = (k, v) => { const p = PREF(); p[k] = v; LS.set('st.pref', p); applyPref(); };
 function applyPref() { const p = PREF(); document.body.classList.toggle('tl', p.size === 1); document.body.classList.toggle('txl', p.size === 2); }
-document.addEventListener('play', e => { if (e.target.tagName === 'AUDIO') e.target.playbackRate = PREF().rate || 1; }, true);
+document.addEventListener('play', e => { const a = e.target; if (a.tagName === 'AUDIO' && !(typeof ARATE !== 'undefined' && ARATE[a.dataset.aid || a.id])) a.playbackRate = PREF().rate || 1; }, true);
 const RATE = () => PREF().rate || 1;
 /* activity log (for the weekly streak) */
 function logAct() { if (!D) return; const k = 'st.act.' + D.group.id, a = LS.get(k, []), d = today(); if (a[a.length - 1] !== d) { a.push(d); LS.set(k, a.slice(-120)); } }
@@ -1048,7 +1052,7 @@ document.addEventListener('click', e => {
   if (t.dataset.q) { if (t.dataset.q === 'menu') quiz = null; else newQuiz(t.dataset.q); return render(); }
   if (t.dataset.a != null && quiz && quiz.ans == null) { quiz.ans = +t.dataset.a; const q = quiz.list[quiz.i]; if (quiz.ans === q.c) { quiz.score++; if (quiz.kind === 'mist') fixMistake(q); } else if (quiz.kind !== 'mock') addMistake(q); else quiz.wrong.push(q); return render(); }
   if ('next' in t.dataset) { quiz.i++; quiz.ans = null; if (quiz.kind && quiz.i >= quiz.list.length) quizDone(); return render(); }
-  if (t.dataset.lrate) { const au = document.getElementById(t.dataset.lrate); if (au) au.playbackRate = +t.dataset.v; return; }
+  if (t.dataset.lrate) { const au = document.getElementById(t.dataset.lrate); setRate(au, +t.dataset.v); t.parentElement.querySelectorAll('[data-lrate]').forEach(x => x.classList.toggle('primary', x === t)); return; }
   if ('ltr' in t.dataset) { const x = t.parentElement.nextElementSibling; x.hidden = !x.hidden; return; }
   if ('lans' in t.dataset) { t.nextElementSibling.hidden = false; t.remove(); return; }
   if (otClick(t)) return;

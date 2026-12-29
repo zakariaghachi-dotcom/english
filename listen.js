@@ -15,6 +15,10 @@ async function audioBlobUrl(id, api) {
     const url = URL.createObjectURL(await r.blob()); AUD.set(id, url); return url;
   } catch (e) { console.warn('audio', e); return null; }
 }
+const ARATE = {};   // speed chosen for each audio (kept when the page redraws or the audio reloads)
+document.addEventListener('play', e => { const a = e.target; if (a.tagName !== 'AUDIO') return; const r = ARATE[a.dataset.aid || a.id]; if (r) a.playbackRate = a.defaultPlaybackRate = r; }, true);
+document.addEventListener('loadedmetadata', e => { const a = e.target; if (a.tagName !== 'AUDIO') return; const r = ARATE[a.dataset.aid || a.id]; if (r) a.playbackRate = a.defaultPlaybackRate = r; }, true);
+function setRate(a, v) { if (!a) return; ARATE[a.dataset.aid || a.id] = v; a.defaultPlaybackRate = v; a.playbackRate = v; }
 function hydrateAudio(api) {
   document.querySelectorAll('audio[src*="drive.google.com/uc"]').forEach(a => {
     let id = ''; try { id = new URL(a.src).searchParams.get('id'); } catch { } if (!id || !api) return;
@@ -86,7 +90,7 @@ function geminiCard() {
 
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const act = b.dataset.act;
-  if (act === 'arate') { const a = document.getElementById(b.dataset.id); if (a) a.playbackRate = +b.dataset.v; b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); return; }
+  if (act === 'arate') { const a = document.getElementById(b.dataset.id); setRate(a, +b.dataset.v); b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); return; }
   if (act === 'lbigx') { const el = $('#lbig'); if (el) { const a = el.querySelector('audio'); if (a) a.pause(); el.remove(); } return; }
   if (act === 'ltrans') { const t = b.nextElementSibling; t.hidden = !t.hidden; return; }
   if (act === 'gemsave') { const v = ($('#gemKey').value || '').trim(); if (v.length < 20) return toast('Paste the whole key'); try { const r = await API.post({ action: 'setgemini', gkey: v }); toast(r.ok ? 'Key saved' : 'Not saved'); $('#gemKey').value = ''; GEM = null; geminiStatus(); } catch { toast('No connection'); } return; }

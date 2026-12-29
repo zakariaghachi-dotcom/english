@@ -97,7 +97,7 @@ function readyTags(g, s) { // what is ready for this session: lesson plan, deck,
   const P = s.prep || {}, plan = (P.parts || []).length || (P.intro || []).length, prep = s.prepPack, st = roster(g), pd = prep ? Object.keys(((g.prepSubs || {})[s.n]) || {}).length : 0;
   return (plan && !s.doneDate ? `<i class="${s.draft ? 'draft' : 'ok'}">${s.draft ? '✎ Draft' : '✓ Final'}</i>` : '') + [[plan, 'Lesson plan'], [s.lessonUrl || s.lessonFileId, 'Slides'], [s.check, 'Objective check']].map(([ok, l]) => `<i class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${l}</i>`).join('') + (prep ? `<i class="ok">Prep pack ${pd}/${st.length}</i>` : '');
 }
-const NEW_TEXT = 'Lesson audio now plays in the app and on the trainee page (it comes through your sync script and stays on the device after the first play). Tests and Grading open again.';
+const NEW_TEXT = 'Slower / Normal now works on every audio (listening, dialogue, reading) and stays on when the page updates. Lesson audio plays in the app and on the trainee page and stays on the device after the first play.';
 function vHome() {
   const t = today(), nx = nextSession(), todayS = nx.filter(x => x.s.plannedDate === t), focus = todayS.length ? todayS : nx.filter(x => x.s.plannedDate === (nx[0] && nx[0].s.plannedDate));
   const lh = lastHeld(), att = lh ? sessionAttendance(lh.g, lh.s) : null, bd = briefDone();
@@ -513,6 +513,7 @@ function vLoading() {
 const APPS = [['home', '#/', 'layout-dashboard', 'Dashboard'], ['planner', '#/planner', 'calendar-week', 'Planner'], ['calendar', '#/calendar', 'calendar', 'Calendar'], ['todo', '#/todo', 'list-check', 'To do'], ['class', '#/class', 'school', 'Live class'], ['lessons', '#/lessons', 'presentation', 'Lessons'], ['tests', '#/tests', 'certificate', 'Tests'], ['groups', '#/groups', 'users', 'Groups'], ['trainees', '#/trainees', 'user-plus', 'Trainees'], ['grading', '#/grading', 'clipboard-check', 'Grading'], ['insights', '#/insights', 'chart-line', 'Insights'], ['resources', '#/resources', 'folder', 'Resources'], ['admin', '#/admin', 'building', 'Admin & DP'], ['messages', '#/messages', 'message', 'Messages'], ['dev', '#/dev', 'certificate', 'Development'], ['claude', '#/claude', 'sparkles', 'Claude'], ['settings', '#/settings', 'settings', 'Settings'], ['year', '#/year', 'calendar', 'Year view'], ['questions', '#/questions', 'help', 'Questions'], ['exports', '#/exports', 'table', 'Exports'], ['library', '#/library', 'book', 'Course library']];
 const BOTTOM = [['home', '#/', 'layout-dashboard', 'Home'], ['planner', '#/planner', 'calendar-week', 'Planner'], ['fab'], ['class', '#/class', 'school', 'Class'], ['more', '#/more', 'grid-dots', 'More']];
 function render() {
+  if (!DATA) return;   // data still loading from the phone's database
   if (typeof scanLive === 'function' && scanLive()) { syncLabel(); const c = document.getElementById('scanCount'); return; } // keep the camera running while saving
   const h = location.hash || '#/', app = $('#app'); let m, cur = 'home', html;
   app.classList.toggle('mwide', h === '#/');
