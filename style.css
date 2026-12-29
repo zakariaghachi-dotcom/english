@@ -677,3 +677,5 @@ body.ti-open{overflow:hidden}#tiModal{position:fixed;inset:0;z-index:200;display
 @media (min-width:1100px){.dwside .tabs3{flex-wrap:nowrap}.dwside .tabs3 button{padding:7px 9px;font-size:13px;white-space:nowrap}}
 @media (min-width:1100px) and (max-width:1560px){.dqa .btn:not(.primary) .dql{display:none}.dqa .btn:not(.primary){padding-left:11px;padding-right:11px}}
 .hacts{flex-wrap:wrap;justify-content:flex-end}@media (max-width:759px){.phead:has(.hacts){flex-wrap:wrap}.hacts{justify-content:flex-start}}
+
+.card.new .nt{flex:1 1 auto;min-width:0}@media (min-width:1100px){.mwide .card.new .nt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
