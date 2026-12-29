@@ -95,8 +95,9 @@ const briefDone = () => ls.get('hub.brief', {});
 /* ---------- 1 · Dashboard ---------- */
 function readyTags(g, s) { // what is ready for this session: lesson plan, deck, prep pack (who did it), objective check
   const P = s.prep || {}, plan = (P.parts || []).length || (P.intro || []).length, prep = s.prepPack, st = roster(g), pd = prep ? Object.keys(((g.prepSubs || {})[s.n]) || {}).length : 0;
-  return [[plan, 'Lesson plan'], [s.lessonUrl || s.lessonFileId, 'Slides'], [s.check, 'Objective check']].map(([ok, l]) => `<i class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${l}</i>`).join('') + (prep ? `<i class="ok">Prep pack ${pd}/${st.length}</i>` : '');
+  return (plan && !s.doneDate ? `<i class="${s.draft ? 'draft' : 'ok'}">${s.draft ? '✎ Draft' : '✓ Final'}</i>` : '') + [[plan, 'Lesson plan'], [s.lessonUrl || s.lessonFileId, 'Slides'], [s.check, 'Objective check']].map(([ok, l]) => `<i class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${l}</i>`).join('') + (prep ? `<i class="ok">Prep pack ${pd}/${st.length}</i>` : '');
 }
+const NEW_TEXT = 'New desktop dashboard (week, today, groups), lesson animations (Settings › Lesson animations), timetable check for clashes, “Lesson plans of the week” PDF, Week 1 for all new groups, draft and final lessons, more offline storage.';
 function vHome() {
   const t = today(), nx = nextSession(), todayS = nx.filter(x => x.s.plannedDate === t), focus = todayS.length ? todayS : nx.filter(x => x.s.plannedDate === (nx[0] && nx[0].s.plannedDate));
   const lh = lastHeld(), att = lh ? sessionAttendance(lh.g, lh.s) : null, bd = briefDone();
@@ -105,8 +106,11 @@ function vHome() {
   const alerts = [];
   for (const x of deadlines()) { const d = daysTo(x.due); if (d !== null && d <= 14) alerts.push({ cls: d < 0 ? 'urgent' : d <= 3 ? 'soon' : '', label: d < 0 ? 'Overdue' : d === 0 ? 'Today' : `In ${d} d`, g: x.g, text: x.text, href: x.kind === 'exam' ? '#/grading' : '#/admin' }); }
   for (const g of liveGroups()) for (const s of g.sessions) if (!s.doneDate && s.plannedDate && s.plannedDate < t) alerts.push({ cls: 'urgent', label: 'Confirm', g, text: `S${s.n} of ${fmt(s.plannedDate)}: taught? who was absent?`, href: `#/group/${g.id}/s/${s.n}` });
+  for (const c of clashes()) alerts.push({ cls: 'urgent', label: c.kind, g: c.g, text: c.text, href: c.href });
   for (const g of liveGroups()) for (const r of atRisk(g)) alerts.push({ cls: 'soon', label: 'Trainee', g, text: `${r.s.name}: ${r.a >= 3 ? r.a + ' absences' : 'CC average ' + r.avg.toFixed(1)}`, href: `#/group/${g.id}/t/${encodeURIComponent(r.s.id)}` });
-  return `${ls.get(LS.seenVersion) !== APP_VERSION ? `<div class="card new"><b>New in ${APP_VERSION}</b> · Trainer identification pop-up: fill in your details, skills assessment and trainings (Settings, or the folder). Edit mode: tap “✏️ Edit text” to change texts of the folder, lesson plans and sessions.<button data-act="seen">Got it</button></div>` : ''}
+  const newBox = ls.get(LS.seenVersion) !== APP_VERSION ? `<div class="card new"><b>New in ${APP_VERSION}</b> · ${NEW_TEXT}<button data-act="seen">Got it</button></div>` : '';
+  if (typeof vHomeWide === 'function' && isWide()) return vHomeWide({ t, nx, todayS, focus, lh, att, bd, name, alerts, newBox });
+  return `${newBox}
   <div class="phead"><div class="hellobox">${ASSET.photo ? `<img class="me-photo" src="${ASSET.photo}" alt="">` : `<span class="me-photo ini">${esc((DATA.trainer.nom || 'Z G').split(' ').map(w => w[0]).slice(0, 2).join(''))}</span>`}<div><h1 class="hello">Welcome back, ${esc(name)}</h1><div class="sub">${esc(fmtLong(new Date()))}</div></div></div><div class="stools"><button class="headbtn" data-act="search" aria-label="Search (Ctrl+K)">${ic('search')}</button>${themeBtn()}<a class="headbtn btn" href="#/settings" aria-label="Settings">${ic('settings')}</a></div></div>
   ${etabBar()}<div class="dash">
     ${card(todayS.length ? "Today's class schedule" : 'Next class', focus.length ? `<div class="timeline">${focus.map(({ g, s }) => `<a class="tl" href="#/group/${g.id}/s/${s.n}"><span class="tt">${esc(s.plannedTime || '')}</span><span class="tdot" style="--c:${esc(g.color)}"></span><span class="tc" style="--c:${esc(g.color)}"><b>${esc(g.code)} · S${s.n} · ${esc(s.title)}</b><span>${esc(placeOf(g, s)).replace(/^room/, 'Room')} · ${esc(fmt(s.plannedDate))}${assessFor(g, s.n).length ? ' · ' + assessFor(g, s.n).map(a => a.type).join(' + ') : ''}</span><span class="tready">${readyTags(g, s)}</span></span><span class="pill ${s.plannedDate === t ? 'warn' : ''}">${s.plannedDate === t ? 'Today' : esc(rel(s.plannedDate))}</span></a>`).join('')}</div>` : empty('No session planned. Send me your timetable.'), `<a class="link" href="#/planner">Week ${ic('chevron-right')}</a>`, 'span2')}
@@ -124,12 +128,14 @@ function vPlanner() {
   const days = [...Array(6)].map((_, i) => { const d = new Date(ws); d.setDate(d.getDate() + i); return d; });
   const label = `${days[0].toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} – ${days[5].toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
   const slots = [['08:30', 'Morning'], ['13:30', 'Afternoon']];
+  const CS = clashSet(), CL = clashes();
   const slotOf = e => ((e.time || (e.kind === 'session' ? '13:30' : '08:00')) < '13:00' ? 'Morning' : 'Afternoon');
   const cell = (d, slot) => { const iso_ = iso(d), ev = eventsOn(iso_).filter(e => ['session', 'event', 'task'].includes(e.kind) && slotOf(e) === slot[1]);
-    return ev.map(e => e.kind === 'session' ? `<a class="slot" href="#/group/${e.g.id}/s/${e.s.n}" style="--c:${esc(e.g.color)}"><b>${esc(e.g.code)} · S${e.s.n}</b><span>${esc(e.s.plannedTime || '')}–${esc((e.g.time || '').split('–')[1] || '')} · ${isTeams(e.s) ? 'Teams' : esc(e.s.room || '')}</span><span class="st2">${e.s.doneDate ? 'Done' : esc(e.s.title)}</span>${assessFor(e.g, e.s.n).map(a => `<em>${a.type}</em>`).join('')}</a>`
+    return ev.map(e => e.kind === 'session' ? `<a class="slot${CS.has(e.g.id + '/' + e.s.n) ? ' clash' : ''}" href="#/group/${e.g.id}/s/${e.s.n}" style="--c:${esc(e.g.color)}"><b>${esc(e.g.code)} · S${e.s.n}</b><span>${esc(e.s.plannedTime || '')}–${esc((e.g.time || '').split('–')[1] || '')} · ${isTeams(e.s) ? 'Teams' : esc(e.s.room || '')}</span><span class="st2">${e.s.doneDate ? 'Done' : esc(e.s.title)}</span>${assessFor(e.g, e.s.n).map(a => `<em>${a.type}</em>`).join('')}</a>`
       : `<a class="slot mine ${e.kind}" href="#/edit/${e.kind}/${encodeURIComponent(e.id)}"><b>${e.kind === 'task' ? ic('check') : ''}${esc(e.t)}</b><span>${esc(e.time || 'All day')}${e.place ? ' · ' + esc(e.place) : ''}</span></a>`).join('') + `<a class="free" href="#/add/event/${iso_}/${slot[0]}" aria-label="Add">+</a>`; };
-  return `${head('Weekly timetable', 'Planner', `<div class="hacts"><a class="btn primary" href="#/add/event">${ic('plus')} Add</a><div class="seg"><button data-act="wk" data-v="-1" aria-label="Previous week">${ic('chevron-left')}</button><button data-act="wk" data-v="0">This week</button><button data-act="wk" data-v="1" aria-label="Next week">${ic('chevron-right')}</button></div></div>`)}
+  return `${head('Weekly timetable', 'Planner', `<div class="hacts"><a class="btn" href="#/fiches/week/${iso(ws)}">${ic('printer')} Lesson plans of the week</a><a class="btn primary" href="#/add/event">${ic('plus')} Add</a><div class="seg"><button data-act="wk" data-v="-1" aria-label="Previous week">${ic('chevron-left')}</button><button data-act="wk" data-v="0">This week</button><button data-act="wk" data-v="1" aria-label="Next week">${ic('chevron-right')}</button></div></div>`)}
   <p class="sub">${esc(label)}</p>
+  ${CL.length ? card(`${ic('alert-triangle')} Timetable check`, CL.slice(0, 8).map(c => `<a class="alert urgent" href="${c.href}"><span class="badge">${esc(c.kind)}</span><span class="at">${esc(c.text)}</span>${ic('chevron-right')}</a>`).join('') + (CL.length > 8 ? `<p class="sub">+ ${CL.length - 8} more</p>` : ''), '', 'clashcard') : ''}
   <div class="week">
     <div class="wh"></div>${days.map(d => `<div class="wh ${iso(d) === today() ? 'now' : ''}">${d.toLocaleDateString('en-GB', { weekday: 'short' })}<b>${d.getDate()}</b>${eventsOn(iso(d)).some(e => e.kind === 'holiday') ? '<span class="hol">Holiday</span>' : ''}</div>`).join('')}
     ${slots.map(sl => `<div class="wt">${sl[1]}<span>${sl[0]}</span></div>${days.map(d => `<div class="wc">${cell(d, sl)}</div>`).join('')}`).join('')}
@@ -182,7 +188,7 @@ function vAdd(kind, a, b) {
 /* ---------- 3 · Groups, trainees, sessions ---------- */
 function vGroups() {
   return `${head('2026/2027', 'Groups and trainees')}
-  <div class="actions"><a class="btn primary" href="#/newgroup">${ic('plus')} New group</a><a class="btn" href="#/library">${ic('book')} Course library (${(DATA.library || []).length})</a></div>
+  <div class="actions"><a class="btn primary" href="#/newgroup">${ic('plus')} New group</a><a class="btn" href="#/week1">${ic('player-play')} Week 1 · all groups</a><a class="btn" href="#/library">${ic('book')} Course library (${(DATA.library || []).length})</a></div>
   ${etabBar()}<div class="cards2">${visibleGroups().map(g => { const ar = attendanceRate(g), risk = atRisk(g).length; return `<section class="card gcard" style="--c:${esc(g.color)}"><a href="#/group/${g.id}" style="display:block">
     <div class="ctitle"><h3>${esc(g.code)}</h3><span class="tag" style="--c:${esc(g.color)}">${esc(g.niveau)} · ${esc(g.annee)}</span></div>
     <div class="sub">${esc(g.filiere)}</div><div class="sub">${esc(etabOf(g).name)} · ${esc(g.timetable || '')}</div>
@@ -205,7 +211,7 @@ function vGroup(g) {
   ${card('More for this group', `<div class="actions"><a class="btn" href="#/seats/${g.id}">${ic('grid-dots')} Seating plan</a><a class="btn" href="#/appr/${g.id}">${ic('pencil')} Appréciations</a><a class="btn" href="#/cards/${g.id}">${ic('file-text')} Report cards</a><a class="btn" href="#/cert/${g.id}">${ic('certificate')} Certificate</a><a class="btn" href="#/ref/${g.id}">${ic('list-check')} Programme coverage</a><a class="btn" href="#/copycourse/${g.id}">${ic('copy-plus')} Copy the course</a><a class="btn" href="#/messages/${g.id}">${ic('brand-whatsapp')} Weekly recap</a></div>`)}
   ${traineePageCard(g)}
   ${shareCard(g)}
-  ${card('Weekly lessons', `<p class="sub">${g.autoLessons ? 'Course plan agreed: every Saturday Claude builds the lessons of the coming week for this group, with the fiches. You get a notification; if a warm-up picture is needed you get its prompt.' : 'Claude builds lessons when you ask. Turn this on once the course plan of this group is agreed.'}</p><div class="actions"><button class="${g.autoLessons ? 'primary' : ''}" data-act="autoles" data-g="${esc(g.id)}">${ic(g.autoLessons ? 'check' : 'sparkles')} ${g.autoLessons ? 'Automatic every Saturday: ON' : 'Build lessons automatically every Saturday'}</button></div>`)}
+  ${card('Weekly lessons', `<p class="sub">${g.autoLessons ? 'Course plan agreed: Claude drafts the lessons of this group up to 2 weeks ahead when it has time, then finishes each one about 2 days before the session with the results of the last sessions. Lesson plans included.' : 'Claude builds lessons when you ask. Turn this on once the course plan of this group is agreed.'}</p><div class="actions"><button class="${g.autoLessons ? 'primary' : ''}" data-act="autoles" data-g="${esc(g.id)}">${ic(g.autoLessons ? 'check' : 'sparkles')} ${g.autoLessons ? 'Automatic lessons: ON' : 'Build lessons automatically'}</button></div>`)}
   ${card('Filière profile', (pr.jobs || pr.vocab || pr.situations) ? `${pr.jobs ? `<p><b>Jobs</b><br>${pr.jobs.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</p>` : ''}${pr.situations ? `<p><b>Workplace situations</b><br>${pr.situations.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</p>` : ''}${pr.vocab ? `<p><b>Key vocabulary</b><br>${pr.vocab.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</p>` : ''}` : empty('Claude will add the jobs, situations and vocabulary of this filière.'))}
   ${card('Assessments', `<div class="list">${g.assessments.map(a => `<a class="row" href="${a.type === 'Diagnostic' ? `#/grading/${g.id}/${a.type}` : `#/tests/${g.id}/${a.type}`}"><span class="n">${ic(a.type === 'EFM' ? 'certificate' : a.type === 'Diagnostic' ? 'zoom-check' : 'clipboard-check')}</span><span class="t"><b>${esc(a.type)}${a.format ? ' · ' + esc(a.format) : ''}</b><span class="muted">${esc(a.covers || '')} · ${a.doneDate ? 'done ' + fmt(a.doneDate) : fmt(a.plannedDate)}${a.type === 'EFM' && a.plannedDate ? ' · proposal due ' + fmt(addDays(a.plannedDate, -20)) : ''}</span></span><span class="pill ${a.doneDate ? 'done' : ''}">${a.doneDate ? 'Done' : 'Coming'}</span></a>`).join('')}</div>`)}`;
 }
@@ -229,6 +235,7 @@ function vSession(g, s) {
   const [c, l] = sessStatus(s), as = assessFor(g, s.n), studs = roster(g), r = s.reflection || {};
   return `${back('#/group/' + g.id, g.code)}
   ${head(`${tag(g)}${s.doneDate ? 'Done ' + fmt(s.doneDate) : fmt(s.plannedDate)}${s.plannedTime ? ' · ' + esc(s.plannedTime) : ''}${isTeams(s) ? ' · Teams (online)' : s.room ? ' · room ' + esc(s.room) : ''}`, `S${s.n} · ${esc(s.title)}`, `<span class="pill ${c}">${l}</span>`)}
+  ${s.prep && !s.doneDate ? `<div class="card ${s.draft ? 'draftbox' : 'finalbox'}">${s.draft ? `${ic('pencil')} <b>Draft lesson</b> · built ahead. Claude finishes it about 2 days before the session with the results of the last sessions (recall, prep pack, objective check, absent trainees). Your edits are kept.` : `${ic('check')} <b>Final lesson</b>${s.finalAt ? ' · ' + esc(fmt(s.finalAt.slice(0, 10))) : ''}`}</div>` : ''}
   ${as.length ? `<div class="card warnbox">${ic('clipboard-check')} ${as.map(a => `${a.type}${a.format ? ' (' + a.format.toLowerCase() + ')' : ''} · covers ${a.covers}`).join(' · ')}</div>` : ''}
   ${card('Objective', `<div${edAttr(['groups', { id: g.id }, 'sessions', { n: s.n }, 'objective'], { where: g.code + ' S' + s.n + ' objective' })}>${esc(s.objective || '')}</div>`)}
   ${teamsCard(g, s)}
@@ -463,7 +470,7 @@ function vClaude() {
     <label class="iconbtn" aria-label="Take a photo">${ic('camera')}<input type="file" name="photo" accept="image/*" capture="environment" hidden></label>
     <button class="primary" type="submit">${ic('send')} Send</button></div></form></div>
   ${q.length ? card(`Waiting to send (${q.length})`, q.map(x => `<div class="row2"><span>${esc(x.text || x.name || x.kind)}</span><span class="pill warn">Offline</span></div>`).join('')) : ''}
-  ${card('What Claude does automatically', `<div class="auto">${[['inbox', 'Reads your messages and the “My uploads” folder, then updates the hub', 'Mon–Sat · 09:47, 12:47, 19:47'], ['bell', 'Checks sessions, exams, deadlines and absences', 'Every morning · push notification'], ['calendar-week', 'Prepares next week: fiches PDF, and builds the lessons of groups whose course plan is agreed', 'Saturday 08:23'], ['book', 'Classeur PDF for the DP in Resources', 'Last Saturday of the month']].map(([i, t, w]) => `<div class="au">${ic(i)}<span><b>${t}</b><span class="sub">${w}</span></span></div>`).join('')}</div>`)}`;
+  ${card('What Claude does automatically', `<div class="auto">${[['inbox', 'Reads your messages and the “My uploads” folder, then updates the hub', 'Mon–Sat · 09:47, 12:47, 19:47'], ['bell', 'Checks sessions, exams, deadlines and absences', 'Every morning · push notification'], ['calendar-week', 'Drafts lessons up to 2 weeks ahead on quiet days (about 6 a week), finishes each one 2 days before the session', 'Mon–Sat · 19:47 · Saturday fills the gaps'], ['book', 'Classeur PDF for the DP in Resources', 'Last Saturday of the month']].map(([i, t, w]) => `<div class="au">${ic(i)}<span><b>${t}</b><span class="sub">${w}</span></span></div>`).join('')}</div>`)}`;
 }
 function vMore() { return vMenu(); }
 function vSettings() {
@@ -475,6 +482,7 @@ function vSettings() {
   ${photoCard()}
   ${myWaCard()}
   ${exportCard()}
+  ${card('Lesson animations', `<div class="seg3"><button class="${ls.get('hub.anim', true) ? 'on' : ''}" data-act="anim" data-v="1">${ic('player-play')} On</button><button class="${ls.get('hub.anim', true) ? '' : 'on'}" data-act="anim" data-v="0">${ic('player-pause')} Off</button></div><p class="sub">Points appear one at a time when you press Next, smooth slide changes, highlighted key words and dialogue lines, timer bar. Short and quiet. Always off when the device asks for less motion; printed lesson plans stay static.</p>`)}
   ${card('Day and night', `<div class="seg3">${THEMES.map(([k, l, i]) => `<button class="${themeNow() === k ? 'on' : ''}" data-act="theme" data-v="${k}">${ic(i)} ${l}</button>`).join('')}</div><p class="sub">Auto follows your phone or computer.</p>`)}
   ${card('Drive sync', `<p class="sub">${api ? 'Connected to your Drive.' : 'Not connected yet.'}</p><label>Setup link (from the Drive document “lien de configuration”)</label><input id="linkIn" placeholder="https://zakariaghachi-dotcom.github.io/ofppt-hub/#/setup?api=…"><div class="actions"><button class="primary" data-act="link">Connect with this link</button><button data-act="sync">${ic('refresh')} Sync now</button></div><p class="sub">Last sync: ${last ? new Date(last).toLocaleString('en-GB') : '—'} · waiting changes: ${p.length}</p>`)}
   ${etabCard()}
@@ -506,6 +514,7 @@ const BOTTOM = [['home', '#/', 'layout-dashboard', 'Home'], ['planner', '#/plann
 function render() {
   if (typeof scanLive === 'function' && scanLive()) { syncLabel(); const c = document.getElementById('scanCount'); return; } // keep the camera running while saving
   const h = location.hash || '#/', app = $('#app'); let m, cur = 'home', html;
+  app.classList.toggle('mwide', h === '#/');
   document.body.classList.toggle('projector', h.startsWith('#/projector'));
   clearInterval(liveTick);
   const R = [
@@ -514,6 +523,7 @@ function render() {
     [/^#\/group\/([^/]+)\/students(?:\/(.+))?$/, m => { const g = groupById(m[1]); cur = 'groups'; return g && vStudents(g, m[2] && decodeURIComponent(m[2])); }],
     [/^#\/group\/([^/]+)\/t\/(.+)$/, m => { const g = groupById(m[1]), s = g && student(g, decodeURIComponent(m[2])); cur = 'groups'; return s && vTrainee(g, s); }],
     [/^#\/group\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'groups'; return g && vGroup(g); }],
+    [/^#\/fiches\/week(?:\/(\d{4}-\d{2}-\d{2}))?$/, m => vWeekFiches(m[1])],
     [/^#\/fiche\/([^/]+)\/(\d+)/, m => { const g = groupById(m[1]), s = g?.sessions.find(x => x.n === +m[2]); return s && vFiche(g, s); }],
     [/^#\/classeur/, () => { cur = 'admin'; return vClasseur(); }],
     [/^#\/class\/([^/]+)\/(\d+)/, m => { const g = groupById(m[1]), s = g?.sessions.find(x => x.n === +m[2]); cur = 'class'; return s && vClass(g, s); }],
@@ -558,6 +568,7 @@ function render() {
     [/^#\/review\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'groups'; return g && vReview(g); }],
     [/^#\/report\/hours(?:\/([\d-]+))?/, m => { cur = 'admin'; return vReportHours(m[1]); }],
     [/^#\/move/, () => { cur = 'settings'; return vMove(); }],
+    [/^#\/week1\/?$/, () => { cur = 'groups'; return vWeek1All(); }],
     [/^#\/week1\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'groups'; if (g) setTimeout(() => drawGroupPic(g), 30); return g && vWeek1(g); }],
     [/^#\/close\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'groups'; return g && vClose(g); }],
     [/^#\/sendmany\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'messages'; return g && vSendMany(g); }],
@@ -585,7 +596,7 @@ function render() {
   $('#nav').innerHTML = navHtml(cur);
   const mobileCur = ['home', 'planner', 'class'].includes(cur) ? cur : 'more';
   $('#bnav').innerHTML = BOTTOM.map(b => b[0] === 'fab' ? `<a class="bfab" href="#/claude" aria-label="Send to Claude">${ic('plus')}</a>` : `<a href="${b[1]}" class="${mobileCur === b[0] ? 'on' : ''}">${ic(b[2])}<span>${b[3]}</span></a>`).join('');
-  $('#fab').hidden = /^#\/(claude|class\/|classeur|fiche|slips|exam|report|sheets|scan|corrected|pv|caneva)/.test(h);
+  $('#fab').hidden = /^#\/(claude|class\/|classeur|fiche|fiches|slips|exam|report|sheets|scan|corrected|pv|caneva)/.test(h);
   if (h.startsWith('#/class/')) liveTimer();
   syncLabel();
 }
@@ -610,6 +621,8 @@ document.addEventListener('click', async e => {
   try {
     if (act === 'goback') { e.preventDefault(); if (canGoBack()) history.back(); else goReplace(b.dataset.fb || '#/'); return; }
     if (act === 'theme') { applyTheme(b.dataset.v || (isDark() ? 'light' : 'dark')); return render(); }
+    if (act === 'anim') { ls.set('hub.anim', b.dataset.v === '1'); toast(b.dataset.v === '1' ? 'Lesson animations on' : 'Lesson animations off'); return render(); }
+    if (act === 'dwk') { dashWeek = b.dataset.v === '0' ? 0 : dashWeek + +b.dataset.v; return render(); }
     if (act === 'lesson') { const g = groupById(b.dataset.g), s = g && g.sessions.find(x => x.n === +b.dataset.n); return s && openLesson(g, s); }
     if (act === 'relink') { ls.del(LS.api); ls.del(LS.key); return render(); }
     if (act === 'paste') { let v = ''; try { v = await navigator.clipboard.readText(); } catch { } if (!/#\/setup\?/.test(v)) { $('#linkIn').focus(); return toast('Press and hold in the box below, then Paste'); } $('#linkIn').value = v; }
@@ -620,7 +633,7 @@ document.addEventListener('click', async e => {
     if (act === 'sharedoc') return await shareDoc(b.dataset.id);
     if (act === 'seen') { ls.set(LS.seenVersion, APP_VERSION); return render(); }
     if (act === 'tick') { if (b.dataset.id) { const x = (DATA.todos || []).find(y => y.id === b.dataset.id); queue({ type: 'merge', path: ['todos', { id: b.dataset.id }], value: { done: !(x && x.done), status: x && x.done ? 'todo' : 'done', doneAt: new Date().toISOString() } }); return; } const dm = doneMap(); dm[b.dataset.k] = dm[b.dataset.k] === true ? 'todo' : true; ls.set(LS.todoDone, dm); return render(); }
-    if (act === 'autoles') { const g = groupById(b.dataset.g); queue({ type: 'set', path: ['groups', { id: g.id }, 'autoLessons'], value: !g.autoLessons }); return toast(g.autoLessons ? 'Automatic lessons turned off' : 'Lessons will be built every Saturday'); }
+    if (act === 'autoles') { const g = groupById(b.dataset.g); queue({ type: 'set', path: ['groups', { id: g.id }, 'autoLessons'], value: !g.autoLessons }); return toast(g.autoLessons ? 'Automatic lessons turned off' : 'Claude will draft and finish the lessons automatically'); }
     if (act === 'dayadd') { location.hash = '#/add/event/' + b.dataset.d; return; }
     if (act === 'idel') { if (!confirm('Delete this ' + b.dataset.type + '? It is also removed from your Google Calendar at the next check.')) return; queue({ type: 'remove', path: [b.dataset.type === 'task' ? 'todos' : 'events'], match: { id: b.dataset.id } }); toast('Deleted'); goReplace(b.dataset.type === 'task' ? '#/todo' : '#/calendar'); return; }
     if (act === 'brief') { const bd = briefDone(); bd[b.dataset.k] = !bd[b.dataset.k]; ls.set('hub.brief', bd); return render(); }
@@ -714,6 +727,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 /* ---------- boot ---------- */
 (async function boot() {
+  await storageInit();
   const sm = location.hash.match(/^#\/setup\?(.*)$/);
   if (sm) { const q = new URLSearchParams(sm[1]); if (q.get('api')) ls.set(LS.api, q.get('api')); if (q.get('key')) ls.set(LS.key, q.get('key')); ls.del(LS.data); history.replaceState(null, '', location.pathname + '#/'); }
   ls.del('hub.demo');

@@ -128,7 +128,12 @@ button.primary,a.btn.primary,.btn.primary{background:linear-gradient(180deg,#169
 .aend{text-align:center;font:700 16px Montserrat,sans-serif;color:#14484E;padding:18px 0 30px}.aend button{display:block;margin:10px auto 0}
 @keyframes hg{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}@keyframes up{from{opacity:0;transform:translateY(12px)}}@keyframes pop{from{opacity:0;transform:scale(.4)}}
 @keyframes blink{50%{opacity:0}}@keyframes glow{0%,100%{filter:none}50%{filter:drop-shadow(0 0 6px #F5C24C)}}@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(240,122,73,.35)}50%{box-shadow:0 0 0 8px rgba(240,122,73,0)}}
-@media (prefers-reduced-motion:reduce){.asum *,.ahero{animation:none!important;transition:none!important}.asec,.ticks li,.wcard,.bub,.note,.gnote{opacity:1!important;transform:none!important}}
+/* 3.8 calm movement: cards rise in, answers pop, a check appears when work is sent */
+@keyframes stUp{from{opacity:0;transform:translateY(10px)}}@keyframes stPop{0%{transform:scale(1)}45%{transform:scale(1.04)}100%{transform:scale(1)}}@keyframes stShake{0%,100%{transform:none}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.item{animation:stUp .35s cubic-bezier(.2,.7,.2,1) both}.item:nth-child(2){animation-delay:.05s}.item:nth-child(3){animation-delay:.1s}.item:nth-child(4){animation-delay:.15s}.item:nth-child(n+5){animation-delay:.2s}
+.opt.ok{animation:stPop .3s ease}.opt.no{animation:stShake .25s ease}.badge.ok,.badge.bad{animation:stPop .3s ease}
+.sentok{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:99}.sentok i{width:96px;height:96px;border-radius:50%;background:#1F7A80;display:grid;place-items:center;box-shadow:0 12px 30px -10px rgba(20,72,78,.6);animation:stPop .45s ease both}.sentok i::after{content:'';width:34px;height:18px;border:solid #fff;border-width:0 0 6px 6px;transform:translateY(-4px) rotate(-45deg)}.sentok{animation:sentGo .3s 1.1s ease forwards}@keyframes sentGo{to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.asum *,.ahero,.item,.opt,.badge,.sentok,.sentok i{animation:none!important;transition:none!important}.asec,.ticks li,.wcard,.bub,.note,.gnote{opacity:1!important;transform:none!important}}
 </style>
 </head>
 <body>
@@ -253,7 +258,7 @@ function lessonTags(s) {
   if (s.before) t.push('<span class="badge">Before you arrived</span>');
   if (s.absent) t.push('<span class="badge bad">Absent · catch up</span>');
   if (s.hw) t.push(s.hwSub ? `<span class="badge ok">Homework ${s.hwSub.score}/${s.hwSub.max}</span>` : s.hw.open ? `<span class="badge warn">Homework to do</span>` : '');
-  if (s.done && !rated(s.n) && D.sessions.filter(x => x.done).slice(-2).includes(s)) t.push('<span class="badge warn">Rate it</span>');
+  if (s.done && !D.archived && !rated(s.n) && D.sessions.filter(x => x.done).slice(-2).includes(s)) t.push('<span class="badge warn">Rate it</span>');
   return t.join(' ');
 }
 function vLessons() {
@@ -439,13 +444,14 @@ function vLive() {
     ${s.q.o.map((o, k) => { const cls = !s.open && L.correct != null ? (k === L.correct ? 'ok' : k === mine ? 'no' : '') : k === mine ? 'sel' : ''; return `<button class="lopt ${cls}" data-la="${k}" ${!s.open || mine != null ? 'disabled' : ''}>${'ABC'[k]}. ${esc(o)}</button>`; }).join('')}
     ${!s.open ? `<p style="font-size:18px">${mine == null ? 'Too late!' : mine === L.correct ? '✓ Right!' : '✗ Not this time'}</p>` : mine != null ? '<p class="sub">Answer sent. Wait for the others…</p>' : ''}</div>`;
 }
+function sentOk() { if (RM()) return; const el = document.createElement('div'); el.className = 'sentok'; el.innerHTML = '<i></i>'; document.body.appendChild(el); setTimeout(() => el.remove(), 1500); }
 async function submitHw(n) {
   const src = view.src || 'hw', [hk, sk] = HK[src], s = D.sessions.find(x => x.n === n), A = view.ans || [], miss = s[hk].items.map((it, i) => { const a = A[i]; if (it.t === 'speak') return !(a && a.audio); if (it.t === 'write') return !(a && typeof a === 'object') && words(a) < Math.min(10, it.min || 40); if (it.t === 'slip') return !(a || []).filter(Boolean).length; if (it.t === 'listen') return (it.qs || []).some((x, j) => (a || [])[j] == null); return a == null || a === ''; }).filter(Boolean).length;
   if (!confirm(miss ? `${miss} question(s) are not answered. Send anyway? You cannot change it after.` : 'Send it? You cannot change it after.')) return;
   busy = true; render();
   try { const id = LS.get('st.id', {}), r = await (await fetch(LS.get('st.api'), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'hwsubmit', kind: src, ...id, n, ans: A.map(a => a && a.url ? { audio: a.audio, mime: a.mime, sec: a.sec, transcript: a.transcript } : a) }) })).json();
     busy = false; if (r.error) { alert(r.error === 'done' ? 'You already sent it.' : r.error === 'closed' ? 'It is closed.' : 'Not sent: sign in again.'); return load(); }
-    LS.del(`st.${src}.${D.group.id}.${n}`); s[sk] = { pass: r.pass, at: new Date().toISOString(), score: r.score, max: r.max, marks: r.marks, ans: A, late: false, wMark: null, wMax: s[hk].items.filter(i => i.t === 'write' || i.t === 'speak').reduce((t, i) => t + (+i.pts || 0), 0) || null }; s[hk] = Object.assign({}, s[hk], r.hw); LS.set('st.data', D); view.ans = null; render(); scrollTo(0, 0);
+    LS.del(`st.${src}.${D.group.id}.${n}`); s[sk] = { pass: r.pass, at: new Date().toISOString(), score: r.score, max: r.max, marks: r.marks, ans: A, late: false, wMark: null, wMax: s[hk].items.filter(i => i.t === 'write' || i.t === 'speak').reduce((t, i) => t + (+i.pts || 0), 0) || null }; s[hk] = Object.assign({}, s[hk], r.hw); LS.set('st.data', D); view.ans = null; render(); scrollTo(0, 0); sentOk();
   } catch { busy = false; alert('No connection: your answers are kept on this phone. Try again.'); render(); }
 }
 function newQuiz(n) { const pool = D.sessions.filter(s => s.done && (n === 'all' || s.n === +n)).flatMap(s => s.practice.map(q => ({ ...q, s: s.n }))); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; } quiz = { list: pool.slice(0, 10), i: 0, score: 0, ans: null, from: n }; }

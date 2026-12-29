@@ -26,7 +26,7 @@ const IDS = {
   backups: '1860Y1Fzm_tBGRY_aD_440uOSP2uwnO0V', uploads: '13cGRuR7CbKAoPzZJlTuNCPn8fY4xFvkS',
   picDoc: '1YDKTjY6K3OTdaEWyHY5mknXOiyqg9L3X0a7tB7mVTNU', assets: '1OMnaiiyo1XGR351TFxOIQkg7GYWI6jD8'
 };
-const SCRIPT_VERSION = 14;
+const SCRIPT_VERSION = 15;
 
 __OPS__
 
@@ -52,9 +52,25 @@ function log_(data, from, ops) {
 function withLock_(fn) { const l = LockService.getScriptLock(); l.waitLock(25000); try { return fn(); } finally { l.releaseLock(); } }
 
 /* Claude → app: every JSON file in the outbox is {ops:[...], note:"..."}; applied in name order, then trashed. */
-function applyOutbox_() {
-  try { ttsPending_(); } catch (e) { console.warn('tts ' + e); }
-  try { const c = CacheService.getScriptCache(); if (!c.get('pics')) { c.put('pics', '1', 600); picturesFromDoc_(); } } catch (e) { console.warn(e); }
+/* v15 — free Google accounts get about 90 min of trigger time a day. Count it; past 60 min skip audio,
+   past 75 min skip pictures too, so the outbox (Claude's changes) and online tests always get through. */
+const DAY_LIMIT_MIN_ = 90;
+function usage_(addMs) {
+  const P = PropertiesService.getScriptProperties(), d = Utilities.formatDate(new Date(), 'America/Los_Angeles', 'yyyy-MM-dd');
+  let u = JSON.parse(P.getProperty('USAGE') || '{}'); if (u.d !== d) u = { d: d, ms: 0, runs: 0, skipped: 0 };
+  if (addMs) { u.ms += addMs; u.runs++; P.setProperty('USAGE', JSON.stringify(u)); }
+  return u;
+}
+function usagePublic_() { const u = usage_(); return { minutes: Math.round(u.ms / 6000) / 10, runs: u.runs, skipped: u.skipped || 0, limit: DAY_LIMIT_MIN_ }; }
+function applyOutbox_(e) {
+  const trig = !!(e && e.triggerUid), t0 = Date.now();
+  try { return applyOutboxRun_(trig); } finally { if (trig) try { usage_(Date.now() - t0); } catch (x) { } }
+}
+function applyOutboxRun_(trig) {
+  const used = trig ? usage_().ms / 60000 : 0;
+  if (used > 60) { try { const P = PropertiesService.getScriptProperties(), u = usage_(); u.skipped = (u.skipped || 0) + 1; P.setProperty('USAGE', JSON.stringify(u)); } catch (x) { } }
+  if (used <= 60) try { ttsPending_(); } catch (e) { console.warn('tts ' + e); }
+  if (used <= 75) try { const c = CacheService.getScriptCache(); if (!c.get('pics')) { c.put('pics', '1', 600); picturesFromDoc_(); } } catch (e) { console.warn(e); }
   const folder = DriveApp.getFolderById(IDS.outbox), files = []; const it = folder.getFiles();
   while (it.hasNext()) files.push(it.next());
   if (!files.length) { try { if (otPending_()) withLock_(() => { const d = read_(); if (otFlush_(d)) write_(d); }); } catch (e) { } return 0; }
@@ -109,7 +125,7 @@ function doGet(e) {
     const mime = f.getMimeType(), text = /^text\/|json|javascript|xml/.test(mime);
     return out_({ name: f.getName(), mime: mime, content: text ? f.getBlob().getDataAsString('UTF-8') : null, base64: text ? null : Utilities.base64Encode(f.getBlob().getBytes()) });
   }
-  if (action === 'ping') return out_({ ok: true, version: SCRIPT_VERSION });
+  if (action === 'ping') return out_({ ok: true, version: SCRIPT_VERSION, usage: usagePublic_() });
   if (action === 'backups') return out_({ backups: list_(IDS.backups) });
   if (action === 'liveres') return out_(liveRes_(p));
   if (action === 'otmonitor') return out_(otMonitor_(p));
@@ -156,7 +172,7 @@ function ensureTrigger_() {
   if (props.getProperty('trigger') === '1') return;
   try { ScriptApp.newTrigger('applyOutbox_').timeBased().everyMinutes(15).create(); props.setProperty('trigger', '1'); } catch (e) { }
 }
-function test() { Logger.log('Groupes : ' + read_().groups.length + ' · outbox appliqués : ' + applyOutbox_()); }
+function test() { Logger.log('Groups: ' + read_().groups.length + ' · outbox applied: ' + applyOutbox_() + ' · usage today: ' + JSON.stringify(usagePublic_())); }
 
 /* v3 — pictures from Gemini.
    In the Google Doc "OFPPT – Picture requests" each request has "File name: …" and "Status: …".

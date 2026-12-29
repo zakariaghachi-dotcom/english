@@ -1,16 +1,39 @@
 /* OFPPT Hub v2.3 — offline-first teaching hub. App UI in English; documents for the DP in French.
    Data lives in Google Drive (hub.json) behind the owner's Apps Script. */
 'use strict';
-const APP_VERSION = '3.7.3';
+const APP_VERSION = '3.8.0';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const DEVICE = NATIVE ? 'phone' : (/Android|iPhone/i.test(navigator.userAgent) ? 'phone-web' : 'laptop');
 const LS = { data: 'hub.data', pending: 'hub.pending', api: 'hub.api', key: 'hub.key', lastSync: 'hub.lastSync', docs: 'hub.docs', seenVersion: 'hub.seenVersion', todoDone: 'hub.todoDone', live: 'hub.live', outq: 'hub.outq' };
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* Big keys (data, changes waiting, outbox, docs) live in IndexedDB: far more room than localStorage (~5 MB).
+   Kept as strings in memory, so reads stay synchronous; every write is saved to IndexedDB at once. */
+const BIG = new Set([LS.data, LS.pending, LS.outq, LS.docs]);
+const MEM = Object.create(null); let IDB = null;
+const idbOpen = () => new Promise((ok, ko) => { const r = indexedDB.open('ofppt-hub-data', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+const idbPut = (k, v) => { if (!IDB) return; try { const t = IDB.transaction('kv', 'readwrite'); v === undefined ? t.objectStore('kv').delete(k) : t.objectStore('kv').put(v, k); t.onerror = () => console.warn('idb', t.error); } catch (e) { console.warn(e); } };
+async function storageInit() {
+  try {
+    if (!('indexedDB' in window)) return;
+    const db = await Promise.race([idbOpen(), new Promise((_, ko) => setTimeout(() => ko(new Error('idb timeout')), 4000))]);
+    const vals = await Promise.all([...BIG].map(k => new Promise(ok => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok([k, r.result]); r.onerror = () => ok([k, undefined]); })));
+    IDB = db;
+    for (const [k, v] of vals) {
+      const old = localStorage.getItem(k);
+      if (old !== null) { MEM[k] = old; idbPut(k, old); localStorage.removeItem(k); }   // move from localStorage (newer wins)
+      else if (v !== undefined) MEM[k] = v;
+    }
+    try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch { }
+  } catch (e) { console.warn('IndexedDB unavailable, using localStorage', e); IDB = null; }
+}
 const ls = {
-  get(k, d = null) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.warn(e); if (!window.__lsWarned) { window.__lsWarned = 1; setTimeout(() => typeof toast === 'function' && toast('The storage of this browser is full: sync now while online, and ask Claude to archive old groups.'), 500); } } },
-  del(k) { try { localStorage.removeItem(k); } catch { } }
+  get(k, d = null) { try { const v = IDB && BIG.has(k) ? (k in MEM ? MEM[k] : null) : localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) {
+    if (IDB && BIG.has(k)) { MEM[k] = JSON.stringify(v); idbPut(k, MEM[k]); return; }
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.warn(e); if (!window.__lsWarned) { window.__lsWarned = 1; setTimeout(() => typeof toast === 'function' && toast('The storage of this browser is full: sync now while online, and ask Claude to archive old groups.'), 500); } if (k === LS.outq) throw e; }
+  },
+  del(k) { if (IDB && BIG.has(k)) { delete MEM[k]; idbPut(k, undefined); return; } try { localStorage.removeItem(k); } catch { } }
 };
 const ic = n => `<svg class="ico" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 let DATA = null;
@@ -211,6 +234,7 @@ function deckNav() {
   const d = deckDoc(); $('#vNav').hidden = !d; if (!d) return;
   const f = d.querySelector('.deck-footer'); if (f) f.style.display = 'none';
   const st = d.createElement('style'); st.textContent = '.deck-footer{display:none!important}'; d.head.appendChild(st);
+  try { if (!d.defaultView.__deckfx && typeof deckFx === 'function') { const sc = d.createElement('script'); sc.textContent = `${deckFx.toString()}\ndeckFx(${JSON.stringify({ anim: ls.get('hub.anim', true) })});`; d.body.appendChild(sc); } } catch (e) { console.warn(e); }
   const n = d.getElementById('slideNum'); if (n) new MutationObserver(deckCount).observe(n.parentNode, { childList: true, subtree: true, characterData: true });
   deckCount();
 }
@@ -258,7 +282,7 @@ async function shrinkImage(file) {
 }
 async function queueInbox(item) {
   const q = ls.get(LS.outq, []); q.push(Object.assign({ at: new Date().toISOString() }, item));
-  try { localStorage.setItem(LS.outq, JSON.stringify(q)); } catch { throw new Error('Storage full: connect to send what is waiting'); }
+  try { ls.set(LS.outq, q); } catch { throw new Error('Storage full: connect to send what is waiting'); }
   flushInbox();
 }
 let flushing = false;

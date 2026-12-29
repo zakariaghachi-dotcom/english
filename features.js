@@ -184,3 +184,37 @@ document.addEventListener('submit', e => {
   const list = etabs().slice(); list.push({ id: 'e' + Date.now().toString(36), name, city: (F.get('city') || '').trim(), dr: (F.get('dr') || '').trim() });
   queue({ type: 'set', path: ['etabs'], value: list }); toast('Establishment added');
 });
+
+/* ---------- timetable check (3.8): two sessions at the same time, a session on a holiday or a Sunday,
+   one of your own events during a session, a week over your hours ---------- */
+const toMin = t => { const m = /^(\d{1,2})[:h](\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
+const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const weekMax = () => +(DATA.trainer || {}).maxWeeklyHours || 36;
+function clashes(weeks = 10) {
+  const t = today(), end = addDays(t, weeks * 7), out = [], byDay = {}, hol = new Map((DATA.holidays || []).map(h => [h.date, h.label])), wk = {};
+  for (const g of liveGroups()) for (const s of g.sessions) {
+    const d = s.plannedDate; if (s.doneDate || !d || d < t || d > end) continue;
+    const a = toMin(s.plannedTime), x = { g, s, a, b: a == null ? null : a + Math.round((+s.hours || 2.5) * 60) };
+    (byDay[d] = byDay[d] || []).push(x);
+    const w = iso(weekStart(parseD(d))); wk[w] = (wk[w] || 0) + (+s.hours || 0);
+    const href = `#/group/${g.id}/s/${s.n}`;
+    if (hol.has(d)) out.push({ d, key: `hol-${g.id}-${s.n}`, kind: 'Holiday', text: `${g.code} S${s.n} on ${fmt(d)} falls on a holiday (${hol.get(d)}): move it`, href, g });
+    if (parseD(d).getDay() === 0) out.push({ d, key: `sun-${g.id}-${s.n}`, kind: 'Sunday', text: `${g.code} S${s.n} is on Sunday ${fmt(d)}`, href, g });
+  }
+  for (const [d, L] of Object.entries(byDay)) {
+    L.sort((p, q) => (p.a ?? 9999) - (q.a ?? 9999));
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const p = L[i], q = L[j]; if (p.a == null || q.a == null || !(p.a < q.b && q.a < p.b)) continue;
+      p.clash = q.clash = true;
+      const room = p.s.room && p.s.room === q.s.room && !isTeams(p.s) ? ` in the same room (${p.s.room})` : '';
+      out.push({ d, key: `ov-${p.g.id}-${p.s.n}-${q.g.id}-${q.s.n}`, kind: 'Clash', text: `${fmt(d)}: ${p.g.code} S${p.s.n} (${hhmm(p.a)}–${hhmm(p.b)}) and ${q.g.code} S${q.s.n} (${hhmm(q.a)}–${hhmm(q.b)}) overlap${room}`, href: `#/group/${q.g.id}/s/${q.s.n}`, g: q.g });
+    }
+    for (const e of (DATA.events || [])) if (e.date === d && toMin(e.time) != null) {
+      const ea = toMin(e.time), eb = ea + Math.round((+e.hours || 1) * 60);
+      for (const p of L) if (p.a != null && ea < p.b && p.a < eb) out.push({ d, key: `ev-${e.id}-${p.g.id}-${p.s.n}`, kind: 'Clash', text: `${fmt(d)} ${e.time}: “${e.title}” during ${p.g.code} S${p.s.n}`, href: `#/group/${p.g.id}/s/${p.s.n}`, g: p.g });
+    }
+  }
+  for (const [w, h] of Object.entries(wk)) if (h > weekMax()) out.push({ d: w, key: `wk-${w}`, kind: 'Hours', text: `Week of ${fmt(w)}: ${Math.round(h * 10) / 10} h planned, over your ${weekMax()} h`, href: '#/planner', g: null });
+  return out.sort((a, b) => a.d.localeCompare(b.d));
+}
+const clashSet = () => { const S = new Set(); for (const c of clashes()) if (c.kind === 'Clash') { const m = c.key.match(/^ov-(.+)-(\d+)-(.+)-(\d+)$/); if (m) { S.add(m[1] + '/' + m[2]); S.add(m[3] + '/' + m[4]); } } return S; };

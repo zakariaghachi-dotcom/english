@@ -203,12 +203,16 @@ let HC = null;
 async function runHealth() {
   const R = [], add = (ok, t, fix) => R.push([ok, t, fix || '']);
   HC = { running: true, rows: R }; render();
-  let v = null; try { const r = await API.get({ action: 'ping' }); v = r.version; } catch (e) { }
+  let v = null, u = null; try { const r = await API.get({ action: 'ping' }); v = r.version; u = r.usage || null; } catch (e) { }
   add(v != null, v != null ? `Sync script answers (version ${v})` : 'Sync script does not answer', 'Check the internet connection, or redeploy the script.');
-  if (v != null) add(v >= 14, `Script version ${v} ${v >= 14 ? '= latest' : '< 14'}`, 'Deploy “OFPPT Hub – sync script v14 (copy)”.');
+  if (v != null) add(v >= 15, `Script version ${v} ${v >= 15 ? '= latest' : '< 15'}`, 'Deploy “OFPPT Hub – sync script v15 (copy)”.');
+  if (u) { const pc = u.minutes / u.limit; add(pc < 0.67, `Google script time today: ${u.minutes} of ${u.limit} min (${u.runs} automatic runs${u.skipped ? `, ${u.skipped} light runs to save time` : ''})`, pc < 0.84 ? 'Audio is paused for today to save time; it starts again tomorrow.' : 'Audio and pictures are paused for today; Claude’s changes and online tests still go through.'); }
   const p = ls.get(LS.pending, []).length; add(!p, p ? `${p} change(s) waiting to be sent` : 'Every change is sent to Drive', 'Tap the sync button while online.');
-  let used = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); used += ((localStorage.getItem(k) || '').length + k.length) * 2; } } catch (e) { }
-  const mb = used / 1048576; add(mb < 3.5, `Storage used in this browser: ${mb.toFixed(1)} MB of about 5 MB`, 'Archive finished groups (Close the module).');
+  let used = 0, quota = 5 * 1048576;
+  if (IDB && navigator.storage && navigator.storage.estimate) { try { const e = await navigator.storage.estimate(); used = e.usage || 0; quota = e.quota || quota; } catch (e) { } }
+  else { try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); used += ((localStorage.getItem(k) || '').length + k.length) * 2; } } catch (e) { } }
+  const mb = used / 1048576, qmb = quota / 1048576, big = qmb >= 1024 ? (qmb / 1024).toFixed(1) + ' GB' : Math.round(qmb) + ' MB';
+  add(used < quota * 0.7, `Offline storage: ${mb.toFixed(1)} MB used of ${big}${IDB ? ' (database)' : ' (basic storage)'}`, 'Archive finished groups (Close the module).');
   const dg = liveGroups().find(g => (g.students || []).some(s => s.demo));
   if (dg && v != null) { try { const api = ls.get(LS.api), r = await (await fetch(`${api}?${new URLSearchParams({ action: 'trainee', name: 'demo trainee', dob: '20000101' })}`)).json(); add(!!r.ok, r.ok ? 'Trainee page sign-in works (demo trainee)' : 'Trainee page sign-in fails: ' + (r.error || ''), 'Check the demo trainee, then the script.'); } catch (e) { add(false, 'Trainee page cannot be reached', 'Check the internet connection.'); } }
   else add(false, 'No demo trainee yet: sign-in not tested', 'Group › Trainees › “Add a demo trainee”.');

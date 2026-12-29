@@ -115,3 +115,22 @@ function alumniCard(g, s) {
   if (!past.length && !live.length) return '';
   return card(`${ic('school')} Earlier modules with me`, `${past.map(r => `<div class="kvrow"><span>${esc(r.group)} · ${esc(r.module)}${r.year ? ' · ' + esc(r.year) : ''}</span><b>${r.avg != null ? r.avg + '/20' : '—'}${r.level ? ' · ' + esc(r.level) : ''} · ${r.absences} abs.</b></div>${r.comment ? `<div class="sub">${esc(r.comment)}</div>` : ''}`).join('')}${live.filter(x => !past.some(r => r.group === x.group)).map(x => `<div class="kvrow"><span>${esc(x.group)} · ${esc(x.module)}</span><b>${x.open ? 'this year' : 'archived'}</b></div>`).join('')}<p class="sub">Same CEF. Build on what they already did.</p>`);
 }
+
+/* 3.8 — week 1 for every new group at once (many groups start together in Guelmim) */
+const W1_COLS = ['Class list', 'Sign-in', 'S1 lesson', 'S1 prep', 'Rules', 'WhatsApp', 'Topics', 'Planned', 'Diagnostic'];
+const newGroups = () => liveGroups().filter(g => !g.sessions.some(s => s.doneDate) || g.sessions.filter(s => s.doneDate).length <= 1 && daysTo(g.sessions.find(s => s.doneDate).doneDate) > -10);
+function vWeek1All() {
+  const G = newGroups();
+  if (!G.length) return `${back('#/groups', 'Groups')}${head('Everything for the first sessions', 'Week 1 · all groups')}${empty('No new group yet. When the timetable arrives, send it with the class lists: Claude creates the groups, the S1 lessons and the diagnostic tests, and they appear here.')}`;
+  const rows = G.map(g => { const C = week1Checks(g); const idx = [0, 1, 2, 3, 4, 5, C.length === 9 ? 6 : -1, C.length - 2, C.length - 1]; return { g, C, idx, n: C.filter(c => c[0]).length }; });
+  const total = rows.reduce((a, r) => a + r.C.length, 0), ok = rows.reduce((a, r) => a + r.n, 0);
+  const s1 = g => g.sessions[0] || {};
+  return `${back('#/groups', 'Groups')}${head(`${G.length} new group${G.length > 1 ? 's' : ''} · ${ok}/${total} ready`, 'Week 1 · all groups')}
+  ${card('Ready?', `<div class="w1tbl"><table><thead><tr><th>Group</th><th>S1</th>${W1_COLS.map(c => `<th>${c}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map(r => `<tr><td>${tag(r.g)}</td><td class="sub">${esc(fmt(s1(r.g).plannedDate))}${s1(r.g).plannedTime ? ' · ' + esc(s1(r.g).plannedTime) : ''}</td>${r.idx.map(i => i < 0 || !r.C[i] ? '<td class="na">—</td>' : `<td title="${esc(r.C[i][1].replace(/<[^>]+>/g, ''))}"><span class="pill ${r.C[i][0] ? 'done' : 'warn'}">${r.C[i][0] ? '✓' : '!'}</span></td>`).join('')}<td><a class="btn" href="#/week1/${r.g.id}">Open</a></td></tr>`).join('')}</tbody></table></div>
+    <p class="sub">Hover a mark for details. “Open” shows the full Week 1 pack of that group (QR, steps, group picture).</p>`)}
+  <div class="cards2">
+  ${card('1 · One QR code for every group', `<p class="sub">The same trainee page and link for all groups: each trainee signs in with name and date of birth and lands in their own group.</p><p><b>${esc(CLASS_LINK.replace('https://', ''))}</b></p><div class="actions"><a class="btn primary" href="#/qr">${ic('printer')} Print the QR poster</a></div>`)}
+  ${card('2 · Missing pieces', (() => { const miss = rows.flatMap(r => r.C.filter(c => !c[0]).map(c => ({ g: r.g, t: c[1].replace(/<[^>]+>/g, '') }))); return miss.length ? miss.slice(0, 14).map(m => `<div class="row"><span>${tag(m.g)}</span><span class="t">${esc(m.t)}</span></div>`).join('') + (miss.length > 14 ? `<p class="sub">+ ${miss.length - 14} more</p>` : '') + `<div class="actions"><button data-act="ask" data-t="${esc('Week 1: prepare what is missing for the new groups (' + G.map(g => g.code).join(', ') + '): class lists, S1 lessons and prep packs, diagnostic tests, planning.')}">${ic('sparkles')} Ask Claude to prepare the missing pieces</button></div>` : empty('Everything is ready. 👌'); })())}
+  </div>
+  ${card('3 · Welcome messages (one per group)', G.map(g => `<details class="w1msg"><summary>${tag(g)} welcome message</summary><textarea id="w1m-${esc(g.id)}" rows="9">${esc(welcomeMsg(g))}</textarea><div class="actions"><button data-act="copy" data-id="w1m-${esc(g.id)}">${ic('copy')} Copy</button><button data-act="wa" data-id="w1m-${esc(g.id)}">${ic('brand-whatsapp')} WhatsApp</button></div></details>`).join(''))}`;
+}

@@ -126,3 +126,19 @@ function vClasseur() {
   ${plans.join('')}
   </div>`;
 }
+
+/* 3.8 — every lesson plan of one week in one PDF (for the DP), Monday to Saturday, in timetable order */
+let wkFicheOff = 1;
+function vWeekFiches(w) {
+  const ws = w ? parseD(w) : (() => { const d = weekStart(new Date()); d.setDate(d.getDate() + wkFicheOff * 7); return d; })(), a = iso(ws), b = addDays(a, 5);
+  const L = [];
+  for (const g of docGroups()) for (const s of g.sessions) { if (g.archived && !s.doneDate) continue; const d = s.doneDate || s.plannedDate; if (d && d >= a && d <= b) L.push({ g, s, d }); }
+  L.sort((x, y) => (x.d + (x.s.plannedTime || '')).localeCompare(y.d + (y.s.plannedTime || '')));
+  const ready = L.filter(x => x.s.prep), missing = L.filter(x => !x.s.prep);
+  const lbl = `${fmt(a)} – ${fmt(b)}`;
+  return `<div class="noprint">${back('#/planner', 'Planner')}${head('One PDF for the DP', 'Lesson plans of the week')}
+    <div class="actions"><div class="seg"><a class="btn" href="#/fiches/week/${addDays(a, -7)}" aria-label="Previous week">${ic('chevron-left')}</a><span class="btn ghost">${esc(lbl)}</span><a class="btn" href="#/fiches/week/${addDays(a, 7)}" aria-label="Next week">${ic('chevron-right')}</a></div>
+    ${ready.length ? `<button class="primary" onclick="window.print()">${ic('printer')} Print / save as PDF (${ready.length})</button>` : ''}</div>
+    <p class="sub">${ready.length} lesson plan${ready.length === 1 ? '' : 's'} ready${missing.length ? ` · not built yet: ${missing.map(x => `${esc(x.g.code)} S${x.s.n} (${esc(fmt(x.d))})`).join(', ')}` : ''}.</p></div>
+  ${ready.length ? `<div class="tf">${ready.map(x => ficheDoc(x.g, x.s)).join('')}</div>` : empty(L.length ? 'The lesson plans of this week are not built yet.' : 'No session this week.')}`;
+}

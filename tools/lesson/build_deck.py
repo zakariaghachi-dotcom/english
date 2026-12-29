@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import os
 """Sample lesson deck (new OFPPT model): AA T1, Session 3 of 16, 2.5 h — Taking phone messages."""
 import json, random, html
 
@@ -255,7 +256,7 @@ DATA = {'main': SCRIPT, 'exit': EXIT_CALL,
         'parts': {k: l for k, l, m in PARTS}}
 
 CSS = open('deck.css').read()
-JS = open('deck.js').read()
+JS = open('deck.js').read() + '\n' + open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'deckfx.js')).read()  # 3.8 animations
 page = f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>S3 · Taking phone messages (sample)</title><meta name="claude:search" content="A sample interactive English lesson deck for vocational trainees: taking phone messages at reception. Slides with an agenda track, listening with a call script, a message slip to fill in and check, phrase sorting, a team game with a scoreboard, role-play cards, a public-speaking practice and an exit ticket. Teal classroom slide deck with timers.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
