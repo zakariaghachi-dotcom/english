@@ -804,7 +804,7 @@ function helpSheet() {
 /* the "Now" card: the most urgent thing, with a countdown */
 function nowCard(todo) {
   const t = D.tests.find(x => x.date && x.date >= today() && x.mark == null), days = t ? Math.round((new Date(t.date + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 864e5) : null;
-  const first = todo.find(x => x[0] === 'o') || todo[0];
+  const first = todo.find(x => x[0] === 'o');
   if (!first && !(t && days <= 7)) return '';
   if (t && days <= 7 && (!first || days <= 2)) return `<button class="nowc" data-tab="practice" data-pm="revise"><span class="nk">${days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : 'In ' + days + ' days'}</span><b>${esc(t.type)} · ${t.format === 'Oral' ? 'oral presentation' : 'written test'}</b><span>Open your revision pack · covers ${esc(t.covers)}</span>${si('chev')}</button>`;
   const [, , title, sub, attr] = first;

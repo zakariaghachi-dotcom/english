@@ -31,7 +31,7 @@ function onlineCard(g, a) {
 /* ---------- live screen ---------- */
 let OTMON = null;
 function vOnline(g, a) {
-  if (!a || !a.online) return empty('No online test.');
+  if (!a || !a.online) return `${back(`#/tests/${g.id}/${a ? a.type : ''}`, 'Tests')}${head(`${esc(g.code)} · ${a ? a.type : ''}`, 'Online test')}${empty('This test was not given online. To give it on the trainees\' phones, open Tests and choose “Online test”.')}`;
   const o = a.online, studs = roster(g), k = markKey(a.type), M = g.marks || {}, R = (OTMON && OTMON.key === g.id + a.type) ? OTMON.rows : {};
   const st = s => { const r = R[s.id], m = M[s.id] || {}; if (r && r.done || m[k + 'Online']) return 'done'; if (r) return 'in'; return 'out'; };
   const cnt = { in: 0, done: 0, out: 0 }; studs.forEach(s => cnt[st(s)]++);
@@ -58,7 +58,7 @@ async function otPoll() {
 
 /* ---------- writings: Claude proposes, Zakaria approves ---------- */
 function vWritings(g, a) {
-  if (!a || !a.online || !a.online.pack || !a.online.pack.writing) return empty('This test has no writing part.');
+  if (!a || !a.online || !a.online.pack || !a.online.pack.writing) return `${back(`#/tests/${g.id}/${a ? a.type : ''}`, 'Tests')}${head(`${esc(g.code)} · ${a ? a.type : ''}`, 'Writings to mark')}${empty('No online writing for this test: writings on paper are marked on the answer sheet (Writing box) when you scan it.')}`;
   const k = markKey(a.type), M = g.marks || {}, pts = a.online.pack.writing.pts, G = gridPts(pts);
   const list = roster(g).filter(s => (M[s.id] || {})[k + 'WritingText'] != null), props = list.filter(s => (M[s.id] || {})[k + 'WritingProp'] && M[s.id][k + 'WPending']);
   return `${back(`#/tests/${g.id}/${a.type}`, 'Tests')}${head(`${esc(g.code)} · ${a.type} · writing /${fmtPts(pts)}`, 'Writings')}
