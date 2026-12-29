@@ -26,7 +26,7 @@ const IDS = {
   backups: '1860Y1Fzm_tBGRY_aD_440uOSP2uwnO0V', uploads: '13cGRuR7CbKAoPzZJlTuNCPn8fY4xFvkS',
   picDoc: '1YDKTjY6K3OTdaEWyHY5mknXOiyqg9L3X0a7tB7mVTNU', assets: '1OMnaiiyo1XGR351TFxOIQkg7GYWI6jD8'
 };
-const SCRIPT_VERSION = 15;
+const SCRIPT_VERSION = 16;
 
 __OPS__
 
@@ -109,6 +109,8 @@ function list_(folderId) {
 function doGet(e) {
   const p = e.parameter || {};
   if (p.action === 'trainee') return out_(trainee_(p));
+  if (p.action === 'tgroups') return out_(tgroups_());
+  if (p.action === 'tnames') return out_(tnames_(p));
   if (p.action === 'livepoll') return out_(livePoll_(p));
   if (p.action === 'share') return out_(share_(p));
   if (p.action === 'dp') return out_(dp_(p));
@@ -266,6 +268,24 @@ function hwScore_(hw, ans) {
     else marks.push(null); // writing and speaking: marked by the trainer
   });
   return { score: score, max: max, marks: marks };
+}
+/* v16 — sign-in helper for the trainee page: the groups, then at most 6 names that match the first letters typed
+   (3 letters at least; never the whole class list; 30 lookups a minute per group). */
+function tgroups_() {
+  const data = read_(), t = Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyy-MM-dd');
+  const groups = (data.groups || []).filter(g => !g.archivedStub && (!g.archived || (g.archiveUntil || '') >= t) && (g.students || []).length)
+    .map(g => ({ id: g.id, code: g.code, filiere: String(g.filiere || '').split(' (')[0], etab: etabName_(data, g) }));
+  return { ok: true, groups: groups, teacherWa: (data.trainer || {}).wa || '' };
+}
+function tnames_(p) {
+  const q = String(p.q || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z]/g, '');
+  if (q.length < 3) return { ok: true, names: [] };
+  const c = CacheService.getScriptCache(), k = 'tn-' + String(p.gid || '').slice(0, 40), n = +(c.get(k) || 0);
+  if (n >= 30) return { error: 'wait' }; c.put(k, String(n + 1), 60);
+  const g = (read_().groups || []).filter(x => x.id === p.gid)[0]; if (!g) return { ok: true, names: [] };
+  const words = s => String(s.name || ((s.nom || '') + ' ' + (s.prenom || ''))).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/[^A-Z]+/).filter(String);
+  const names = (g.students || []).filter(s => words(s).some(w => w.indexOf(q) === 0)).slice(0, 6).map(s => s.name || ((s.nom || '') + ' ' + (s.prenom || '')).trim());
+  return { ok: true, names: names };
 }
 function trainee_(p) {
   const data = read_(), id = identify_(data, p); if (id.error) return { error: id.error === 'wait' ? 'wait' : 'code' };

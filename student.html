@@ -128,6 +128,29 @@ button.primary,a.btn.primary,.btn.primary{background:linear-gradient(180deg,#169
 .aend{text-align:center;font:700 16px Montserrat,sans-serif;color:#14484E;padding:18px 0 30px}.aend button{display:block;margin:10px auto 0}
 @keyframes hg{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}@keyframes up{from{opacity:0;transform:translateY(12px)}}@keyframes pop{from{opacity:0;transform:scale(.4)}}
 @keyframes blink{50%{opacity:0}}@keyframes glow{0%,100%{filter:none}50%{filter:drop-shadow(0 0 6px #F5C24C)}}@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(240,122,73,.35)}50%{box-shadow:0 0 0 8px rgba(240,122,73,0)}}
+/* 3.8 trainee page */
+body.tl #app{zoom:1.12}body.txl #app{zoom:1.25}
+.nowc{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto auto;width:100%;text-align:left;background:linear-gradient(135deg,var(--teal),#14484E);color:#fff;border-radius:18px;padding:16px 18px;margin:12px 0;box-shadow:var(--shadow);gap:2px 10px}
+.nowc .nk{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#FFD2BD}.nowc b{font-size:18px}.nowc span:not(.nk){opacity:.85;font-size:13px}.nowc .ico{grid-row:1/4;grid-column:2;align-self:center}
+.sug{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.sug .sub{width:100%}.chip{border-radius:99px;padding:8px 12px;background:var(--tint);color:var(--ink);font-weight:600}
+.plainsel{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;margin-bottom:4px}
+.linkbtn{background:none;color:var(--teal);font-weight:600;display:flex;align-items:center;gap:6px;margin:12px auto 0;padding:8px}
+.helpfab{position:fixed;right:14px;bottom:84px;width:40px;height:40px;border-radius:50%;background:var(--card);color:var(--teal);font-weight:800;font-size:18px;box-shadow:var(--shadow);z-index:40;padding:0}
+@media (min-width:900px){.helpfab{bottom:20px}}
+.sheet{position:fixed;inset:0;background:rgba(10,30,36,.45);display:flex;align-items:flex-end;justify-content:center;z-index:60;animation:stUp .2s ease}
+.sheetin{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:16px 18px 26px;max-height:80vh;overflow:auto}
+.shtop{display:flex;align-items:center;gap:10px;margin-bottom:8px}.shtop>button{margin-left:auto;background:var(--tint);border-radius:50%;width:34px;height:34px;padding:0}
+.seg{display:inline-flex;background:var(--tint);border-radius:99px;padding:3px;gap:2px}.seg button{background:none;border-radius:99px;padding:6px 11px;font-size:13px;font-weight:600;color:var(--soft)}.seg button.on{background:var(--teal);color:#fff}
+.sheetin ol{padding-left:20px;line-height:1.6}.sheetin[dir=rtl] ol{padding-left:0;padding-right:20px}
+.mini{font-size:12px;padding:5px 10px;margin-top:6px}
+.objrow{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}.ob{display:flex;flex-direction:column;align-items:center;justify-content:center;width:40px;height:44px;border-radius:10px;background:var(--tint);color:var(--faint);font-weight:800}.ob i{font-style:normal;font-size:10px;font-weight:600}.ob.ok{background:var(--greenbg);color:var(--green)}.ob.no{background:var(--redbg);color:var(--red)}
+.wk8{display:flex;gap:6px;margin-top:10px}.wk8 span{flex:1;height:10px;border-radius:5px;background:var(--tint)}.wk8 span.on{background:var(--teal)}
+.warnc{border-left:4px solid var(--orange)}
+.ckl{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.ckl input{width:20px;height:20px}
+.recdot{width:14px;height:14px;border-radius:50%;background:var(--red);margin:0 auto 6px;animation:stPop 1s infinite}
+.vidload{width:100%;padding:14px;border-radius:14px;background:var(--tint);text-align:left}
+.rtext span,.dlines p,.lktext,.asum .ticks li,.asum .rule p,.asum .gnote,.asum .tex{cursor:pointer}
+.lkin p{margin:6px 0}
 /* 3.8 calm movement: cards rise in, answers pop, a check appears when work is sent */
 @keyframes stUp{from{opacity:0;transform:translateY(10px)}}@keyframes stPop{0%{transform:scale(1)}45%{transform:scale(1.04)}100%{transform:scale(1)}}@keyframes stShake{0%,100%{transform:none}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 .item{animation:stUp .35s cubic-bezier(.2,.7,.2,1) both}.item:nth-child(2){animation-delay:.05s}.item:nth-child(3){animation-delay:.1s}.item:nth-child(4){animation-delay:.15s}.item:nth-child(n+5){animation-delay:.2s}
@@ -180,11 +203,12 @@ function login() {
   if (!api) return `<div class="login card center">${head}<p>Scan the <b>QR code</b> in your classroom, or open the link your trainer shared on WhatsApp.</p></div>`;
   const y0 = new Date().getFullYear() - 14, M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], pre = LS.get('st.last', {});
   return `<div class="login card">${head}<form id="cf">
-    <label class="l" for="fname">Your full name</label><input class="plain" id="fname" autocomplete="name" placeholder="e.g. Imane Abdi" value="${esc(pre.name || '')}" required>
+    ${groupPick()}<label class="l" for="fname">${SG && (SG.groups || []).length ? 'Your name: type the first 3 letters' : 'Your full name'}</label><input class="plain" id="fname" autocomplete="off" placeholder="e.g. Imane Abdi" value="${esc(pre.name || '')}" required><div id="fsug" class="sug"></div>
     <label class="l">Your date of birth</label><div class="dob"><select id="dd" aria-label="Day" required><option value="">Day</option>${Array.from({ length: 31 }, (_, i) => `<option ${pre.d == i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>
       <select id="dm" aria-label="Month" required><option value="">Month</option>${M.map((m, i) => `<option value="${i + 1}" ${pre.m == i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select>
       <select id="dy" aria-label="Year" required><option value="">Year</option>${Array.from({ length: 45 }, (_, i) => y0 - i).map(y => `<option ${pre.y == y ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
     ${err ? `<p class="err">${esc(err)}</p>` : ''}<button class="primary" style="width:100%;margin-top:14px;padding:14px">Open my page</button>
+    ${SG && SG.wa ? `<button type="button" class="linkbtn" data-cantsign>${si('wa', 'ico sm')} Can't sign in? Message your trainer</button>` : ''}
     ${installCard()}<div class="help">Write your name as on your OFPPT card (any order). Your date of birth is also at the start of your CEF number: 2008<b>05</b><b>04</b>… = 4 May 2008.</div></form></div>`;
 }
 /* my marks: published tests (/20 or /40), average /20, homework quizzes */
@@ -224,6 +248,7 @@ function vHome() {
   if (D.archived) return `<div class="hero"><div class="sub">${esc(D.group.code)}</div><h1>Module finished 🎓</h1><div class="sub">Thank you, ${esc(D.trainee.prenom || D.trainee.name)}! Your page stays open (read only) until ${esc(fmt(D.archived.until))}.</div></div>${myMarks()}<p class="sub center">Your lessons and summaries are still in Lessons for revision.</p>`;
   return `<div class="hero"><div class="top"><div class="grow"><div class="sub">${esc(D.group.etab)} · ${esc(D.group.code)}</div><h1>Hello ${esc(D.trainee.prenom || D.trainee.name)} 👋</h1><div class="sub">English · ${esc(D.teacher)}</div></div><button class="iconbtn" id="refresh" aria-label="Refresh">${si('refresh')}</button></div></div>
   <div class="kpis"><div class="kpi"><span>Attendance</span><b>${att == null ? '—' : att + '%'}</b></div><div class="kpi"><span>Average</span><b>${avg == null ? '—' : avg.toFixed(1)}<small style="font-size:12px">${avg == null ? '' : '/20'}</small></b></div><div class="kpi"><span>Points</span><b>${D.points || 0}${D.streak ? `<small style="font-size:12px"> 🔥${D.streak}</small>` : ''}</b></div></div>
+  ${nowCard(todo)}
   ${D.testLock ? '<div class="lockbox">An online test is open: lessons, summaries and practice come back when you finish it.</div>' : ''}
   ${onlineCards()}
   ${installCard()}
@@ -237,15 +262,15 @@ function vHome() {
 function rulesCard() { const R = D.rules || []; return R.length ? `<div class="card"><b>Our class rules</b><ol>${R.map(r => `<li>${esc(r)}</li>`).join('')}</ol></div>` : ''; }
 function vMe() {
   const tests = D.tests.map(t => `<div class="row"><span class="n" style="font-size:12px">${esc(t.type)}</span><span class="t"><b>${t.format === 'Oral' ? 'Oral presentation' : 'Written test'}</b><div class="sub">${esc(fmt(t.date))} · covers ${esc(t.covers)}</div>
-    ${t.writing ? `<details style="margin-top:6px"><summary class="sub"><b>Writing /${nf(t.writing)}: how it is marked</b></summary>${gridHtml(t.writing)}</details>` : ''}${t.online ? '<div><span class="badge">Online test</span></div>' : ''}
+    ${t.writing ? `<details style="margin-top:6px"><summary class="sub"><b>Writing /${nf(t.writing)}: how it is marked</b></summary>${gridHtml(t.writing)}</details>` : ''}${t.online ? '<div><span class="badge">Online test</span></div>' : ''}${t.date && t.date >= today() && t.mark == null ? `<div><button class="mini" data-ics="${esc(t.type)}">📅 Add to my calendar</button></div>` : ''}
     ${t.topic ? `<div style="margin-top:6px"><span class="badge warn">Your topic n° ${t.topic.n}</span> <b>${esc(t.topic.t)}</b>${t.talkMin ? ` <span class="sub">(${t.talkMin} min)</span>` : ''}<ol>${t.topic.q.map(q => `<li>${esc(q)}</li>`).join('')}</ol></div>` : ''}</span></div>`).join('');
   return `<div class="hero"><div class="top"><div class="grow"><div class="sub">${esc(D.group.code)} · ${esc(D.group.filiere || '')}</div><h1>${esc(D.trainee.name)}</h1><div class="sub">${D.held ? `${D.held - D.absences}/${D.held} sessions attended` : ''}${D.badges.length ? ' · ' + D.badges.length + ' badge(s)' : ''}</div></div></div></div>
-  ${myMarks()}
+  ${myMarks()}${progressCard()}
   <h2>My tests</h2><div class="card">${tests || '<p class="sub">No test yet.</p>'}</div>
   ${D.badges.length ? `<h2>My badges</h2><div class="card">${D.badges.map(b => `<span class="badge ok" style="margin:3px">${si('star', 'ico')} ${esc(BADGE[b] || b)}</span>`).join('')}</div>` : ''}
   <h2>My WhatsApp number</h2><div class="card"><form id="telf"><p class="sub" style="margin-top:0">${D.trainee.tel ? 'Saved: <b>' + esc(D.trainee.tel) + '</b>. You can change it.' : 'Add your number so your trainer can send you class messages (homework, tests, absences). Only your trainer sees it.'}</p><input class="plain" id="telin" type="tel" inputmode="tel" placeholder="06 12 34 56 78" value="${esc(D.trainee.tel || '')}"><button class="primary" style="width:100%;margin-top:8px">${D.trainee.tel ? 'Update my number' : 'Save my number'}</button></form></div>
   ${D.teacherWa ? `<h2>My trainer on WhatsApp</h2><div class="card"><p class="sub" style="margin-top:0">Write to your trainer with the WhatsApp username <b>${esc(D.teacherWa)}</b> (no phone number needed).</p><a class="btn primary" style="display:flex;justify-content:center;gap:8px;align-items:center" href="${esc(waUrl())}" target="_blank" rel="noopener">${si('wa')} Message ${esc(D.teacherWa)}</a>${D.group.waLink ? `<a class="btn" style="display:flex;justify-content:center;gap:8px;align-items:center;margin-top:8px" href="${esc(D.group.waLink)}" target="_blank" rel="noopener" data-wajoin>${si('wa')} Class WhatsApp group</a>` : ''}</div>` : ''}
-  ${talkCard()}${rulesCard()}
+  ${talkCard()}${rulesCard()}${displayCard()}
   ${myTalks()}
   <h2>Ask my trainer</h2><div class="card"><form id="askf"><textarea id="askt" placeholder="Your question about the lessons, homework or tests…" style="min-height:90px"></textarea><button class="primary" style="width:100%;margin-top:8px">Send my question</button></form>
     ${(D.questions || []).slice().reverse().map(q => `<div class="qa"><div><b>Me:</b> ${esc(q.text)}</div><div class="a">${q.answer ? '<b>Teacher:</b> ' + esc(q.answer) : '<span class="sub">Waiting for an answer…</span>'}</div></div>`).join('')}</div>
@@ -263,7 +288,7 @@ function lessonTags(s) {
 }
 function vLessons() {
   const done = D.sessions.filter(s => s.done || s.recap || s.summary), coming = D.sessions.filter(s => !s.done && !s.recap && !s.summary);
-  return `<h1>My lessons</h1><div class="prog"><span style="width:${Math.round(D.sessions.filter(s => s.done).length / D.sessions.length * 100)}%"></span></div><p class="sub">${D.sessions.filter(s => s.done).length} of ${D.sessions.length} sessions done</p>
+  return `<h1>My lessons</h1><div class="prog"><span style="width:${Math.round(D.sessions.filter(s => s.done).length / D.sessions.length * 100)}%"></span></div><p class="sub">${D.sessions.filter(s => s.done).length} of ${D.sessions.length} sessions done</p>${missedCard()}<p class="sub">Tip: in a lesson text, tap any English word to see what it means.</p>
   <div class="lgrid">${done.slice().reverse().map(s => `<button class="lcard" data-lesson="${s.n}"><span class="ln">S${s.n}</span><span class="lt"><b>${esc(s.title)}</b><span class="sub">${esc(fmt(s.date))}${((s.recap || {}).vocab || []).length ? ' · ' + s.recap.vocab.length + ' words' : ''}</span><span class="tags">${lessonTags(s)}</span></span><span class="chev">${si('chev')}</span></button>`).join('') || '<div class="card sub">Your lessons appear here after each session.</div>'}</div>
   ${coming.length ? `<h2>Coming next</h2><div class="card">${coming.map(s => `<div class="row" style="opacity:.75"><span class="n">S${s.n}</span><span class="t"><b>${esc(s.title)}</b><div class="sub">${esc(fmt(s.date))}</div></span></div>`).join('')}</div>` : ''}`;
 }
@@ -349,11 +374,11 @@ function vHomework() {
   ${preps.map(s => `<div class="card hwrow"><span class="t"><div class="sub">S${s.n} · prep pack · before ${esc(fmt(s.date))}</div><b>${esc(s.prepPack.title || s.title)}</b><div><span class="badge ${s.prepSub ? 'ok' : 'warn'}">${s.prepSub ? `Done · ${s.prepSub.score}/${s.prepSub.max}` : 'To do'}</span></div></span><button class="${s.prepSub ? '' : 'primary'}" data-hw="${s.n}" data-src="prep">${s.prepSub ? 'See' : 'Start'}</button></div>`).join('')}
   ${list.map(s => { const [c, l] = hwState(s); return `<div class="card hwrow"><span class="t"><div class="sub">S${s.n}</div><b>${esc(s.hw.title || s.title)}</b><div><span class="badge ${c}">${esc(l)}</span></div></span>${s.hwSub ? `<button data-hw="${s.n}">See</button>` : s.hw.open ? `<button class="primary" data-hw="${s.n}">Start</button>` : ''}</div>`; }).join('') || '<div class="card sub">Homework appears here after each session.</div>'}`;
 }
-function say(text, slow) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-GB'; u.rate = slow ? 0.7 : 0.95; const v = speechSynthesis.getVoices().find(x => /^en(-|_)GB/i.test(x.lang)) || speechSynthesis.getVoices().find(x => /^en/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch { alert('Audio is not available on this phone.'); } }
+function say(text, slow) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-GB'; u.rate = (slow ? 0.7 : 0.95) * RATE(); const v = speechSynthesis.getVoices().find(x => /^en(-|_)GB/i.test(x.lang)) || speechSynthesis.getVoices().find(x => /^en/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch { alert('Audio is not available on this phone.'); } }
 const words = t => (String(t || '').trim().match(/\S+/g) || []).length;
 const HK = { hw: ['hw', 'hwSub'], prep: ['prepPack', 'prepSub'], check: ['check', 'checkSub'] };
 const ytId = u => (String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/) || [])[1];
-function videoBox(v) { const id = ytId(v.url); if (!id) return v.url ? `<a class="btn" href="${esc(v.url)}" target="_blank" rel="noopener">▶ Watch the video</a>` : '';
+function videoBox(v, force) { const id = ytId(v.url); if (id && PREF().lite && !force) return `<button class="vidload" data-vidload="${id}">▶ Load the video${v.title ? ' · ' + esc(v.title) : ''} <span class="sub">(uses mobile data)</span></button>`; if (!id) return v.url ? `<a class="btn" href="${esc(v.url)}" target="_blank" rel="noopener">▶ Watch the video</a>` : '';
   return `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0${v.start ? '&start=' + v.start : ''}${v.end ? '&end=' + v.end : ''}" title="${esc(v.title || 'Video')}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>${v.title ? `<div class="sub">${esc(v.title)}</div>` : ''}`; }
 function prepIntro(p) {
   return `${p.video && p.video.url ? `<div class="card"><b>1 · Watch</b>${videoBox(p.video)}</div>` : ''}
@@ -390,7 +415,7 @@ function vDoHw(s) {
 }
 /* ---------- flashcards (Leitner boxes on this phone; progress sent to the trainer once a day) ---------- */
 const fcKey = () => `st.fc.${D && D.group.id}`;
-function allWords() { return D.sessions.filter(s => s.done && s.recap).flatMap(s => (s.recap.vocab || []).map(v => ({ ...v, s: s.n }))); }
+function allWords() { return D.sessions.filter(s => s.done && s.recap).flatMap(s => (s.recap.vocab || []).map(v => ({ ...v, s: s.n }))).concat(myWords().map(w => ({ ...w, s: '★' }))); }
 function dueCards() { const st = LS.get(fcKey(), { box: {}, next: {} }), now = Date.now(); return allWords().filter(w => !st.next[w.term] || st.next[w.term] <= now).slice(0, 12); }
 function vCards() {
   const due = dueCards(), w = card && due.find(x => x.term === card.term) || due[0];
@@ -401,7 +426,7 @@ function vCards() {
   <div class="listen" style="justify-content:center"><button data-sayw="${esc(w.term)}">▶ Listen</button></div>
   ${card.flip ? `<div class="sumbar"><button style="flex:1" data-fcr="0">Again</button><button class="primary" style="flex:1" data-fcr="1">I knew it</button></div>` : ''}`;
 }
-function rateCard(ok) {
+function rateCard(ok) { logAct();
   const st = LS.get(fcKey(), { box: {}, next: {} }), t = card.term, b = ok ? Math.min(5, (st.box[t] || 0) + 1) : 0, days = [0, 1, 2, 4, 7, 14][b];
   st.box[t] = b; st.next[t] = ok ? Date.now() + days * 864e5 : Date.now() + 60e3; st.known = Object.values(st.box).filter(x => x >= 2).length; LS.set(fcKey(), st); card = null;
   const day = new Date().toISOString().slice(0, 10); if (st.sent !== day) { st.sent = day; LS.set(fcKey(), st); post({ action: 'progress', known: st.known, total: allWords().length }).catch(() => { }); }
@@ -454,10 +479,16 @@ async function submitHw(n) {
     LS.del(`st.${src}.${D.group.id}.${n}`); s[sk] = { pass: r.pass, at: new Date().toISOString(), score: r.score, max: r.max, marks: r.marks, ans: A, late: false, wMark: null, wMax: s[hk].items.filter(i => i.t === 'write' || i.t === 'speak').reduce((t, i) => t + (+i.pts || 0), 0) || null }; s[hk] = Object.assign({}, s[hk], r.hw); LS.set('st.data', D); view.ans = null; render(); scrollTo(0, 0); sentOk();
   } catch { busy = false; alert('No connection: your answers are kept on this phone. Try again.'); render(); }
 }
-function newQuiz(n) { const pool = D.sessions.filter(s => s.done && (n === 'all' || s.n === +n)).flatMap(s => s.practice.map(q => ({ ...q, s: s.n }))); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; } quiz = { list: pool.slice(0, 10), i: 0, score: 0, ans: null, from: n }; }
+function newQuiz(n) { logAct(); const pool = D.sessions.filter(s => s.done && (n === 'all' || s.n === +n)).flatMap(s => s.practice.map(q => ({ ...q, s: s.n }))); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; } quiz = { list: pool.slice(0, 10), i: 0, score: 0, ans: null, from: n }; }
 function vPractice() {
+  if (pmode === 'mywords') return vMyWords();
+  if (pmode === 'phrases') return vPhrases();
+  if (pmode === 'revise') return vRevise();
+  if (pmode === 'talk') return vTalk();
   const done = D.sessions.filter(s => s.done && s.practice.length);
-  if (!done.length) return `<h1>Practice</h1><div class="card sub">Practice questions appear after your first session.</div>`;
+  const extra = `<div class="tiles">${nextTest() ? `<button class="tile" data-pm="revise"><span class="ti o">${si('target')}</span><span><b>Revision pack</b><span class="sub">${esc(nextTest().type)} · ${esc(fmt(nextTest().date))}</span></span></button>` : ''}<button class="tile" data-pm="mywords"><span class="ti">${si('book')}</span><span><b>My words</b><span class="sub">${myWords().length ? myWords().length + ' saved' : 'Tap words in lessons to save them'}</span></span></button>
+    <button class="tile" data-pm="phrases"><span class="ti">${si('wa')}</span><span><b>Phrasebook</b><span class="sub">Emails, calls, meetings, internship</span></span></button>${(D.tests || []).some(x => x.speakGrid || x.format === 'Oral') ? `<button class="tile" data-pm="talk"><span class="ti">${si('mic')}</span><span><b>My presentation</b><span class="sub">Record · speed · filler words</span></span></button>` : ''}</div>`;
+  if (!done.length) return `<h1>Practice</h1><div class="card sub">Practice questions appear after your first session.</div>${extra}`;
   if (pmode === 'cards') return vCards();
   if (pmode === 'say') return vSay();
   if (pmode === 'mist') return vMistakes();
@@ -468,7 +499,7 @@ function vPractice() {
     <button class="tile" data-pm="quizmenu"><span class="ti">${si('quiz')}</span><span><b>Quiz</b><span class="sub">10 questions · words, grammar, phrases</span></span></button>
     <button class="tile" data-pm="say"><span class="ti">${si('mic')}</span><span><b>Pronunciation</b><span class="sub">Say the words · the phone listens</span></span></button>
     <button class="tile" data-pm="mist"><span class="ti ${allMistakes().length ? 'o' : ''}">${si('redo')}</span><span><b>My mistakes</b><span class="sub">${allMistakes().length ? allMistakes().length + ' to fix' : 'Nothing to fix ✓'}</span></span></button>
-    <button class="tile" data-pm="mock"><span class="ti">${si('target')}</span><span><b>Practice test</b><span class="sub">${esc(mockInfo().label)}</span></span></button></div>`; }
+    <button class="tile" data-pm="mock"><span class="ti">${si('target')}</span><span><b>Practice test</b><span class="sub">${esc(mockInfo().label)}</span></span></button></div>${extra}`; }
   if (quiz.i >= quiz.list.length) return `<h1>Practice</h1><div class="card center"><div class="sub">Your score</div><div style="font-size:48px;font-weight:800;color:var(--teal)">${quiz.score}/${quiz.list.length}</div><p>${quiz.score >= 8 ? 'Excellent!' : quiz.score >= 5 ? 'Good work — try again to beat it.' : 'Keep practising: look at the lesson words again.'}</p><button class="primary" data-q="${quiz.from}">Again</button> <button data-q="menu">Other sessions</button></div>`;
   const q = quiz.list[quiz.i];
   return `<h1>Practice</h1><div class="sub">Question ${quiz.i + 1}/${quiz.list.length} · S${q.s} · ${esc(q.k)}</div><div class="card"><div class="q">${esc(q.q)}</div>${q.o.map((o, i) => `<button class="opt ${quiz.ans != null ? (i === q.c ? 'ok' : i === quiz.ans ? 'no' : '') : ''}" data-a="${i}" ${quiz.ans != null ? 'disabled' : ''}>${'ABC'[i]}. ${esc(o)}</button>`).join('')}
@@ -676,7 +707,7 @@ function readingBlock(s) { const R = s.reading;
   return `<h2>Reading <span class="sub">· ${esc(R.title || '')}</span></h2><div class="card">${R.audio ? `<audio controls preload="none" src="${audioUrl(R.audio)}" style="width:100%"></audio>` : ''}<div style="margin:6px 0"><button data-rdread="${s.n}">🔊 Read it to me, sentence by sentence</button></div>
   <div class="rtext">${String(R.text || '').split(/(?<=[.!?])\s+/).map((x, i) => `<span data-rs="${i}">${esc(x)} </span>`).join('')}</div></div>`; }
 let DLG = null;
-function sayP(text, rate) { return new Promise(ok => { try { const u = new SpeechSynthesisUtterance(text); u.lang = 'en-GB'; u.rate = rate || 0.9; const v = speechSynthesis.getVoices().find(x => /^en(-|_)GB/i.test(x.lang)) || speechSynthesis.getVoices().find(x => /^en/i.test(x.lang)); if (v) u.voice = v; u.onend = ok; u.onerror = ok; speechSynthesis.speak(u); } catch { ok(); } }); }
+function sayP(text, rate) { return new Promise(ok => { try { const u = new SpeechSynthesisUtterance(text); u.lang = 'en-GB'; u.rate = (rate || 0.9) * RATE(); const v = speechSynthesis.getVoices().find(x => /^en(-|_)GB/i.test(x.lang)) || speechSynthesis.getVoices().find(x => /^en/i.test(x.lang)); if (v) u.voice = v; u.onend = ok; u.onerror = ok; speechSynthesis.speak(u); } catch { ok(); } }); }
 const pause = ms => new Promise(ok => setTimeout(ok, ms));
 async function runDialogue(n, mode) { const s = D.sessions.find(x => x.n === n), L = s.dialogue.lines || []; speechSynthesis.cancel(); const id = DLG = Date.now();
   for (let i = 0; i < L.length && DLG === id; i++) { document.querySelectorAll('[data-dl]').forEach(p => p.classList.toggle('on', +p.dataset.dl === i)); const [who, txt] = L[i], gap = 900 + txt.split(' ').length * 420;
@@ -707,9 +738,233 @@ function talkCard() {
   <ol class="steps">${steps.map((x, i) => `<li class="${i < cur ? 'done' : i === cur ? 'now' : ''}">${i === cur ? '<b>This week: </b>' : ''}${esc(x)}</li>`).join('')}</ol>
   <details><summary class="sub"><b>How your presentation is marked (/20)</b></summary><table class="wgrid">${SGRID.map(([l, p]) => `<tr><td>${l}</td><td>${p}</td></tr>`).join('')}</table></details></div>`;
 }
+/* ---------- 3.8: easier access and more useful practice ---------- */
+const PREF = () => LS.get('st.pref', { size: 0, rate: 1, lite: false, help: 'en' });
+const setPref = (k, v) => { const p = PREF(); p[k] = v; LS.set('st.pref', p); applyPref(); };
+function applyPref() { const p = PREF(); document.body.classList.toggle('tl', p.size === 1); document.body.classList.toggle('txl', p.size === 2); }
+document.addEventListener('play', e => { if (e.target.tagName === 'AUDIO') e.target.playbackRate = PREF().rate || 1; }, true);
+const RATE = () => PREF().rate || 1;
+/* activity log (for the weekly streak) */
+function logAct() { if (!D) return; const k = 'st.act.' + D.group.id, a = LS.get(k, []), d = today(); if (a[a.length - 1] !== d) { a.push(d); LS.set(k, a.slice(-120)); } }
+const monday = d => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
+
+/* sign-in helper: group list + name suggestions from the script (3 letters, at most 6 names) */
+let SG = LS.get('st.groups', null), sugT = null;
+async function loadGroups() {
+  const api = LS.get('st.api'); if (!api || (SG && SG.at && Date.now() - SG.at < 6 * 36e5)) return;
+  try { const j = await (await fetch(`${api}?action=tgroups`)).json(); if (j.ok) { SG = { at: Date.now(), groups: j.groups || [], wa: j.teacherWa || '' }; LS.set('st.groups', SG); if (!D) render(); } } catch { }
+}
+function groupPick() {
+  if (!SG || !(SG.groups || []).length) return '';
+  const sel = LS.get('st.gsel', '');
+  return `<label class="l" for="fgroup">Your group</label><select id="fgroup" class="plainsel"><option value="">Choose your group</option>${SG.groups.map(g => `<option value="${esc(g.id)}" ${sel === g.id ? 'selected' : ''}>${esc(g.code)} · ${esc(g.filiere)}</option>`).join('')}</select>`;
+}
+document.addEventListener('change', e => { if (e.target.id === 'fgroup') { LS.set('st.gsel', e.target.value); suggest(); } });
+document.addEventListener('input', e => { if (e.target.id === 'fname') { clearTimeout(sugT); sugT = setTimeout(suggest, 300); } });
+async function suggest() {
+  const box = $('#fsug'), inp = $('#fname'), gid = ($('#fgroup') || {}).value; if (!box || !inp) return;
+  const q = inp.value.trim().split(/\s+/)[0] || ''; if (!gid || q.length < 3) { box.innerHTML = ''; return; }
+  try { const j = await (await fetch(`${LS.get('st.api')}?action=tnames&gid=${encodeURIComponent(gid)}&q=${encodeURIComponent(q)}`)).json();
+    box.innerHTML = (j.names || []).length ? `<div class="sub">Tap your name:</div>${j.names.map(n => `<button type="button" class="chip" data-pickname="${esc(n)}">${esc(n)}</button>`).join('')}` : (j.error === 'wait' ? '<div class="sub">Wait a minute, then try again.</div>' : '<div class="sub">No name found: check the first letters, or type your full name.</div>');
+  } catch { box.innerHTML = ''; }
+}
+function cantSignIn() {
+  const wa = (SG && SG.wa) || ''; const g = SG && (SG.groups || []).find(x => x.id === LS.get('st.gsel', ''));
+  const txt = `Hello, I can't sign in to the English page.\nMy name: ${(($('#fname') || {}).value || '').trim() || '…'}\nMy group: ${g ? g.code : '…'}`;
+  return wa ? 'https://wa.me/' + String(wa).replace(/^@/, '') + '?text=' + encodeURIComponent(txt) : '';
+}
+
+/* help in English, French or Arabic (instructions only) */
+const HELP = {
+  login: { en: ['Choose your group, type the first 3 letters of your name and tap your name.', 'Choose your date of birth (it is also at the start of your CEF number).', 'Tap “Open my page”. Next time the page opens by itself.'],
+    fr: ['Choisis ton groupe, tape les 3 premières lettres de ton nom et touche ton nom.', 'Choisis ta date de naissance (elle est aussi au début de ton numéro CEF).', 'Touche « Open my page ». La prochaine fois, la page s’ouvre toute seule.'],
+    ar: ['اختر مجموعتك، اكتب أول 3 حروف من اسمك ثم اضغط على اسمك.', 'اختر تاريخ ميلادك (تجده أيضاً في بداية رقم CEF).', 'اضغط على «Open my page». في المرة القادمة تفتح الصفحة وحدها.'] },
+  home: { en: ['The big card at the top is the most urgent thing to do now.', '“To do” lists your homework, prep packs and catch-up work.', 'Pull to refresh with the ⟳ button after class.'],
+    fr: ['La grande carte en haut est la chose la plus urgente à faire maintenant.', '« To do » liste tes devoirs, tes préparations et le rattrapage.', 'Touche ⟳ après le cours pour mettre à jour.'],
+    ar: ['البطاقة الكبيرة في الأعلى هي أهم شيء يجب فعله الآن.', '«To do» فيها الواجبات والتحضير وتعويض الحصص.', 'اضغط ⟳ بعد الحصة لتحديث الصفحة.'] },
+  lessons: { en: ['Open a lesson to read the summary, listen and practise.', 'Tap any English word in a text to see its meaning and hear it. Save it to “My words”.', 'If you were absent, open “Catch up” and do the 3 steps.'],
+    fr: ['Ouvre une leçon pour lire le résumé, écouter et t’entraîner.', 'Touche un mot anglais dans un texte pour voir son sens et l’écouter. Garde-le dans « My words ».', 'Si tu étais absent(e), ouvre « Catch up » et fais les 3 étapes.'],
+    ar: ['افتح درساً لقراءة الملخص والاستماع والتدرب.', 'اضغط على أي كلمة إنجليزية في النص لترى معناها وتسمعها، واحفظها في «My words».', 'إذا كنت غائباً، افتح «Catch up» وأنجز الخطوات الثلاث.'] },
+  homework: { en: ['Answer every question, then tap “Send”. You cannot change it after.', 'Your answers are kept on the phone if the connection stops.', 'For writing, you can type or send a photo of your page.'],
+    fr: ['Réponds à toutes les questions puis touche « Send ». Tu ne pourras plus changer après.', 'Tes réponses restent sur le téléphone si la connexion coupe.', 'Pour l’écriture, tu peux taper ou envoyer une photo de ta feuille.'],
+    ar: ['أجب عن كل الأسئلة ثم اضغط «Send». لا يمكنك التغيير بعد ذلك.', 'إجاباتك تبقى محفوظة في الهاتف إذا انقطع الاتصال.', 'في الكتابة يمكنك الكتابة مباشرة أو إرسال صورة لورقتك.'] },
+  practice: { en: ['Flashcards: 3 minutes a day. “My words” are in them too.', 'Revision pack: opens a week before each test.', 'My presentation: record yourself, see your speed and filler words, check the grid.'],
+    fr: ['Flashcards : 3 minutes par jour. Tes « My words » y sont aussi.', 'Revision pack : s’ouvre une semaine avant chaque contrôle.', 'My presentation : enregistre-toi, vois ta vitesse et tes mots de remplissage, vérifie la grille.'],
+    ar: ['البطاقات: 3 دقائق يومياً، وفيها أيضاً كلماتك «My words».', 'Revision pack: يفتح أسبوعاً قبل كل فرض.', 'My presentation: سجّل نفسك وشاهد سرعتك وكلمات الحشو، وراجع شبكة التقييم.'] },
+  me: { en: ['See your marks, attendance, badges and progress.', 'Text size and audio speed are in “Display”.', 'Add your tests to your phone calendar with one tap.'],
+    fr: ['Vois tes notes, ta présence, tes badges et tes progrès.', 'La taille du texte et la vitesse de l’audio sont dans « Display ».', 'Ajoute tes contrôles au calendrier du téléphone en une touche.'],
+    ar: ['شاهد نقطك وحضورك وشاراتك وتقدمك.', 'حجم الخط وسرعة الصوت في «Display».', 'أضف فروضك إلى تقويم هاتفك بضغطة واحدة.'] } };
+let helpOpen = false;
+function helpSheet() {
+  if (!helpOpen) return '';
+  const k = !D ? 'login' : HELP[tab] ? tab : 'home', L = PREF().help || 'en', T = HELP[k][L];
+  return `<div class="sheet" data-shclose><div class="sheetin" dir="${L === 'ar' ? 'rtl' : 'ltr'}"><div class="shtop"><b>${L === 'fr' ? 'Aide' : L === 'ar' ? 'مساعدة' : 'Help'}</b><span class="seg">${[['en', 'EN'], ['fr', 'FR'], ['ar', 'ع']].map(([c, l]) => `<button class="${L === c ? 'on' : ''}" data-helplang="${c}">${l}</button>`).join('')}</span><button data-shclose aria-label="Close">✕</button></div><ol>${T.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div></div>`;
+}
+
+/* the "Now" card: the most urgent thing, with a countdown */
+function nowCard(todo) {
+  const t = D.tests.find(x => x.date && x.date >= today() && x.mark == null), days = t ? Math.round((new Date(t.date + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 864e5) : null;
+  const first = todo.find(x => x[0] === 'o') || todo[0];
+  if (!first && !(t && days <= 7)) return '';
+  if (t && days <= 7 && (!first || days <= 2)) return `<button class="nowc" data-tab="practice" data-pm="revise"><span class="nk">${days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : 'In ' + days + ' days'}</span><b>${esc(t.type)} · ${t.format === 'Oral' ? 'oral presentation' : 'written test'}</b><span>Open your revision pack · covers ${esc(t.covers)}</span>${si('chev')}</button>`;
+  const [, , title, sub, attr] = first;
+  return `<button class="nowc" ${attr}><span class="nk">Do this now</span><b>${esc(title)}</b><span>${esc(sub)}</span>${si('chev')}</button>`;
+}
+
+/* add a test to the phone calendar (.ics) */
+function icsFor(t) {
+  const d = t.date.replace(/-/g, ''), d2 = new Date(t.date + 'T12:00:00'); d2.setDate(d2.getDate() + 1); const e = d2.toISOString().slice(0, 10).replace(/-/g, '');
+  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//OFPPT Hub//Trainee//EN', 'BEGIN:VEVENT', `UID:${D.group.id}-${t.type}@ofppt-hub`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`, `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${e}`,
+    `SUMMARY:English ${t.type} (${D.group.code}) · ${t.format === 'Oral' ? 'oral presentation' : 'written test'}`, `DESCRIPTION:Covers ${t.covers || ''}. Open your revision pack on the English page.`, 'BEGIN:VALARM', 'TRIGGER:-PT6H', 'ACTION:DISPLAY', `DESCRIPTION:English ${t.type} tomorrow`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' })); a.download = `English-${t.type}.ics`; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* tap a word: meaning, sound, save to My words */
+const MW = () => 'st.mywords.' + (D && D.group.id);
+function myWords() { return LS.get(MW(), []); }
+function knownWord(w) { const n = w.toLowerCase(); const all = D.sessions.flatMap(s => ((s.recap || {}).vocab || []).concat(((s.prepPack || {}).words || []).map(x => ({ term: x.w, fr: x.fr, ex: x.ex })))).concat(myWords()); return all.find(x => String(x.term || '').toLowerCase() === n); }
+let LK = null;
+async function lookUp(word) {
+  word = word.replace(/[^A-Za-z'-]/g, '').replace(/^'+|'+$/g, ''); if (word.length < 2) return;
+  const k = knownWord(word); LK = { w: word, fr: k ? k.fr : '', ex: k ? k.ex || '' : '', def: '', ph: '', loading: !k || !k.def }; drawLk(); logAct();
+  if (LK.loading) { try { const j = await (await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(word.toLowerCase()))).json();
+    const e = Array.isArray(j) ? j[0] : null; if (e && LK && LK.w === word) { const m = (e.meanings || [])[0] || {}, d = (m.definitions || [])[0] || {}; LK.ph = e.phonetic || ((e.phonetics || []).find(p => p.text) || {}).text || ''; LK.def = (m.partOfSpeech ? m.partOfSpeech + ' · ' : '') + (d.definition || ''); LK.ex = LK.ex || d.example || ''; }
+  } catch { } if (LK && LK.w === word) { LK.loading = false; drawLk(); } }
+}
+function drawLk() {
+  let el = $('#lk'); if (!LK) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'lk'; el.className = 'sheet'; document.body.appendChild(el); }
+  const saved = myWords().some(x => x.term.toLowerCase() === LK.w.toLowerCase());
+  el.innerHTML = `<div class="sheetin lkin"><div class="shtop"><b style="font-size:22px">${esc(LK.w)}</b>${LK.ph ? `<span class="sub">${esc(LK.ph)}</span>` : ''}<button data-lkclose aria-label="Close">✕</button></div>
+    ${LK.fr ? `<p><b>${esc(LK.fr)}</b></p>` : ''}${LK.def ? `<p>${esc(LK.def)}</p>` : LK.loading ? '<p class="sub">Looking it up…</p>' : LK.fr ? '' : '<p class="sub">No meaning found (needs internet).</p>'}${LK.ex ? `<p class="sub"><i>${esc(LK.ex)}</i></p>` : ''}
+    <div class="listen"><button data-lksay>▶ Listen</button><button data-lksay="slow">▶ Slowly</button><button class="${saved ? '' : 'primary'}" data-lksave ${saved ? 'disabled' : ''}>${saved ? '✓ In My words' : '+ Save to My words'}</button></div></div>`;
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-lkclose]') || e.target.id === 'lk') { LK = null; return drawLk(); }
+  if (e.target.closest('[data-lksay]')) return say(LK.w, e.target.closest('[data-lksay]').dataset.lksay === 'slow');
+  if (e.target.closest('[data-lksave]') && LK) { const L = myWords(); if (!L.some(x => x.term.toLowerCase() === LK.w.toLowerCase())) { L.push({ term: LK.w, fr: LK.fr || (LK.def || '').replace(/^\w+ · /, '').slice(0, 90), ex: LK.ex || '', at: today() }); LS.set(MW(), L); } return drawLk(); }
+  const area = e.target.closest('.rtext, .dlines p, .asum .ticks li, .asum .rule p, .asum .gnote, .asum .tex, .lktext, .asum .note');
+  if (!area || e.target.closest('button,a,input,textarea,select')) return;
+  const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null; if (!r || !r.startContainer || r.startContainer.nodeType !== 3) return;
+  const tx = r.startContainer.textContent, i = r.startOffset; let a = i, b = i; while (a > 0 && /[A-Za-z'-]/.test(tx[a - 1])) a--; while (b < tx.length && /[A-Za-z'-]/.test(tx[b])) b++;
+  const w = tx.slice(a, b); if (w.length >= 2) lookUp(w);
+});
+function vMyWords() {
+  const L = myWords();
+  return `${backBar()}<h1>My words</h1><p class="sub">Words you saved from the lessons. They are in your flashcards too.</p><div class="card">${L.length ? L.slice().reverse().map((w, i) => `<div class="row"><span class="t"><b>${esc(w.term)}</b> <button class="say" data-sayw="${esc(w.term)}" aria-label="Listen">${si('vol', 'ico sm')}</button><div class="sub">${esc(w.fr || '')}${w.ex ? ' · <i>' + esc(w.ex) + '</i>' : ''}</div></span><button data-mwdel="${esc(w.term)}" aria-label="Remove">✕</button></div>`).join('') : '<p class="sub">Nothing yet. In a lesson, tap any English word in a text and choose “Save to My words”.</p>'}</div>`;
+}
+
+/* revision pack before each test */
+function nextTest() { return D.tests.find(x => x.date && x.date >= today() && x.mark == null); }
+function vRevise() {
+  const t = nextTest(); if (!t) return `${backBar()}<h1>Revision pack</h1><div class="card sub">No test coming.</div>`;
+  const nums = (String(t.covers || '').match(/\d+/g) || []).map(Number), lo = nums.length > 1 ? Math.min(...nums) : 1, hi = nums.length ? Math.max(...nums) : 99;
+  const S = D.sessions.filter(s => s.done && s.n >= lo && s.n <= hi), V = S.flatMap(s => ((s.recap || {}).vocab || []).map(v => ({ ...v, s: s.n })));
+  const G = S.map(s => ({ s: s.n, g: (s.summary || {}).grammar })).filter(x => x.g && x.g.title), P = S.flatMap(s => ((s.summary || {}).phrases || []).map(p => ({ ...p, s: s.n })));
+  const days = Math.round((new Date(t.date + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 864e5); logAct();
+  return `${backBar()}<div class="hero"><div class="sub">${esc(t.type)} · ${esc(fmt(t.date))} · ${days === 0 ? 'today' : days === 1 ? 'tomorrow' : 'in ' + days + ' days'}</div><h1>Revision pack</h1><div class="sub">Covers ${esc(t.covers)} · ${S.length} session${S.length === 1 ? '' : 's'}</div></div>
+  <div class="card"><b>1 · What you must be able to do</b><ul>${S.map(s => `<li><b>S${s.n}</b> ${esc(s.objective || s.title)}</li>`).join('') || '<li class="sub">The sessions are not done yet.</li>'}</ul></div>
+  ${V.length ? `<div class="card"><b>2 · Key words (${V.length})</b> <span class="sub">tap to see the French</span><div class="voc" style="margin-top:8px">${V.map(x => `<div class="flip" data-flip><div class="vt"><b>${esc(x.term)}</b><button class="say" data-sayw="${esc(x.term)}" aria-label="Listen">${si('vol', 'ico sm')}</button></div><div class="fr">${esc(x.fr)}</div></div>`).join('')}</div></div>` : ''}
+  ${G.length ? `<div class="card"><b>3 · Grammar</b>${G.map(x => `<div class="qa"><div><b>S${x.s} · ${esc(x.g.title)}</b></div>${x.g.rule ? `<div class="lktext">${esc(x.g.rule)}</div>` : ''}${(x.g.examples || []).slice(0, 3).map(e => `<div class="sub lktext">• ${esc(e)}</div>`).join('')}</div>`).join('')}</div>` : ''}
+  ${P.length ? `<div class="card"><b>4 · Useful phrases</b>${P.map(p => `<div class="qa"><div class="sub">${esc(p.fn)}</div>${(Array.isArray(p.ex) ? p.ex : [p.ex]).map(e => `<div><span class="say" data-sayw="${esc(e)}">${esc(e)} 🔊</span></div>`).join('')}</div>`).join('')}</div>` : ''}
+  <div class="card"><b>5 · Test yourself</b>${t.format === 'Oral' ? `<p class="sub">Practise your presentation: record it, check your speed and the marking grid.</p><button class="primary" data-pm="talk" style="width:100%">🎤 Practise my presentation</button>` : `<p class="sub">A timed practice test on these sessions, like the real one.</p><button class="primary" data-pm="mock" style="width:100%">${si('clock', 'ico sm')} Practice test</button>`}
+  <button style="width:100%;margin-top:8px" data-ics="${esc(t.type)}">📅 Add the ${esc(t.type)} to my calendar</button></div>`;
+}
+
+/* practise my presentation: record, transcript, speed, filler words, self-check grid */
+let TP = null;
+const FILLERS = ['um', 'uh', 'erm', 'er', 'euh', 'like', 'you know', 'so', 'basically', 'actually', 'i mean'];
+function vTalk() {
+  const t = (D.tests || []).find(x => x.speakGrid) || nextTest(), hist = LS.get('st.talk.' + D.group.id, []), ok = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  const R = TP && TP.res;
+  return `${backBar()}<h1>Practise my presentation</h1>${t && t.topic ? `<div class="card"><span class="badge warn">Topic n° ${t.topic.n}</span> <b>${esc(t.topic.t)}</b><ol class="sub">${t.topic.q.map(q => `<li>${esc(q)}</li>`).join('')}</ol></div>` : ''}
+  <div class="card center">${TP && TP.on ? `<div class="recdot"></div><div style="font-size:34px;font-weight:800" id="tpTime">0:00</div><p class="sub">Speak as in class. Aim for ${t && t.talkMin ? t.talkMin : 3} minutes.</p><div class="lktext sub" id="tpLive" style="min-height:40px;text-align:left"></div><button class="primary" data-tpstop style="width:100%">■ Stop</button>`
+    : `<p class="sub">${ok ? 'The phone records you and writes what you say.' : 'Your browser cannot write what you say (use Chrome); you can still record and listen.'}</p><button class="primary" data-tpgo style="width:100%;padding:14px">🎤 Start</button>`}</div>
+  ${R ? `<div class="card"><b>Your result</b><div class="kpis" style="grid-template-columns:repeat(3,1fr);margin-top:8px"><div class="kpi"><span>Time</span><b>${Math.floor(R.secs / 60)}:${String(R.secs % 60).padStart(2, '0')}</b></div><div class="kpi"><span>Speed</span><b>${R.wpm || '—'}<small style="font-size:12px"> w/min</small></b></div><div class="kpi"><span>Filler words</span><b>${R.fill}</b></div></div>
+    <p class="sub">${R.wpm ? (R.wpm < 100 ? 'A little slow: link your ideas and keep going.' : R.wpm > 160 ? 'Too fast: slow down and pause after each idea.' : 'Good speed for a presentation (100–160 words a minute).') : ''} ${R.fill > 6 ? 'Try to replace “um / so / like” with a short pause.' : R.wpm ? 'Few filler words — well done.' : ''}</p>
+    ${R.url ? `<audio controls src="${R.url}" style="width:100%"></audio>` : ''}${R.text ? `<details><summary class="sub">What the phone heard</summary><p class="lktext">${esc(R.text)}</p></details>` : ''}</div>
+    <div class="card"><b>Check yourself</b><p class="sub">Tick what you did well. Your trainer uses this grid in the oral.</p>${SGRID.map(([l], i) => `<label class="ckl"><input type="checkbox" data-tpck="${i}" ${(R.ck || [])[i] ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>` : ''}
+  ${hist.length ? `<div class="card"><b>My practice</b>${hist.slice(-5).reverse().map(h => `<div class="row"><span class="t">${esc(fmt(h.d))}</span><span class="sub">${Math.floor(h.secs / 60)}:${String(h.secs % 60).padStart(2, '0')} · ${h.wpm || '—'} w/min · ${h.fill} fillers</span></div>`).join('')}</div>` : ''}`;
+}
+async function tpStart() {
+  let stream = null; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return alert('Allow the microphone to record.'); }
+  TP = { on: true, t0: Date.now(), text: '', chunks: [], res: null }; logAct();
+  try { TP.mr = new MediaRecorder(stream); TP.mr.ondataavailable = e => TP.chunks.push(e.data); TP.mr.start(); } catch { }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR) { const r = new SR(); r.lang = 'en-GB'; r.continuous = true; r.interimResults = true; TP.sr = r; let fin = '';
+    r.onresult = e => { let inter = ''; for (let i = e.resultIndex; i < e.results.length; i++) { if (e.results[i].isFinal) fin += e.results[i][0].transcript + ' '; else inter += e.results[i][0].transcript; } TP.text = fin; const el = $('#tpLive'); if (el) el.textContent = (fin + inter).slice(-220); };
+    r.onend = () => { if (TP && TP.on) try { r.start(); } catch { } }; try { r.start(); } catch { } }
+  TP.iv = setInterval(() => { const el = $('#tpTime'); if (!TP || !TP.on) return clearInterval(TP && TP.iv); const s = Math.round((Date.now() - TP.t0) / 1000); if (el) el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 500);
+  TP.stream = stream; render();
+}
+function tpStop() {
+  if (!TP) return; TP.on = false; clearInterval(TP.iv); try { TP.sr && TP.sr.stop(); } catch { }
+  const secs = Math.max(1, Math.round((Date.now() - TP.t0) / 1000)), txt = ' ' + TP.text.toLowerCase().replace(/[^a-z' ]/g, ' ') + ' ', w = (TP.text.match(/\S+/g) || []).length;
+  const fill = FILLERS.reduce((a, f) => a + (txt.match(new RegExp(' ' + f + ' ', 'g')) || []).length, 0);
+  const done = () => { try { TP.stream.getTracks().forEach(x => x.stop()); } catch { } TP.res = { secs, wpm: w > 5 ? Math.round(w / secs * 60) : 0, fill, text: TP.text.trim(), url: TP.chunks.length ? URL.createObjectURL(new Blob(TP.chunks, { type: (TP.mr && TP.mr.mimeType) || 'audio/webm' })) : '', ck: [] };
+    const k = 'st.talk.' + D.group.id, h = LS.get(k, []); h.push({ d: today(), secs, wpm: TP.res.wpm, fill }); LS.set(k, h.slice(-20)); render(); };
+  if (TP.mr && TP.mr.state !== 'inactive') { TP.mr.onstop = done; TP.mr.stop(); } else done();
+}
+
+/* phrasebook for their field and internship */
+const PB_GEN = [
+  ['Emails', [['Dear Mr Alami,', 'Formal opening'], ['I am writing to ask about…', 'Reason for writing'], ['Please find attached the report.', 'Attachment'], ['Could you please confirm by Friday?', 'Polite request'], ['I apologise for the delay.', 'Apology'], ['I look forward to hearing from you.', 'Closing'], ['Best regards,', 'Sign-off']]],
+  ['Phone calls', [['Good morning, this is Imane from…', 'Introduce yourself'], ['Could I speak to Mr Tahiri, please?', 'Ask for someone'], ['Can I take a message?', 'Offer help'], ['Could you spell that, please?', 'Check names'], ['Sorry, could you repeat that more slowly?', 'Understand'], ['I’ll call you back this afternoon.', 'Promise'], ['Thank you for calling. Goodbye.', 'End the call']]],
+  ['Meetings and teamwork', [['Let’s start with the first point.', 'Open'], ['In my opinion, we should…', 'Give your opinion'], ['I agree with you, but…', 'Agree partly'], ['Could you explain that again?', 'Ask for clarity'], ['Who will do this task?', 'Share tasks'], ['Let’s meet again on Monday.', 'Close']]],
+  ['Internship and job interview', [['I’m a trainee in my second year at the ISTA.', 'Introduce yourself'], ['I’m looking for an internship in…', 'Ask for an internship'], ['My strengths are teamwork and punctuality.', 'Strengths'], ['I worked on a project about…', 'Experience'], ['I’m available from 1 March.', 'Availability'], ['Could you tell me more about the tasks?', 'Ask a question'], ['Thank you for your time.', 'End the interview']]]];
+const PB_FIELD = [
+  [/administratif|gestion|commerce|comptab|assistant|secr/i, 'At the office', [['I’ll book the meeting room for 10 o’clock.', 'Booking'], ['The invoice is due at the end of the month.', 'Invoices'], ['Could you sign this purchase order, please?', 'Documents'], ['I’ve filed the documents in the archive.', 'Filing'], ['The customer would like a quotation.', 'Customers'], ['I’ll update the spreadsheet today.', 'Office tools'], ['Your appointment is confirmed for Tuesday at 9.', 'Appointments'], ['Please keep the receipt.', 'Payments']]],
+  [/infrastructure|r[ée]seau|digital|informatique|d[ée]veloppement|syst[eè]mes|network/i, 'IT and networks', [['The server is down since this morning.', 'Report a problem'], ['Have you tried restarting the router?', 'Troubleshoot'], ['I’ll check the network cable and the switch.', 'Check'], ['Please change your password every three months.', 'Security'], ['The backup runs every night at midnight.', 'Backups'], ['I need administrator rights to install it.', 'Access'], ['I’ve opened a ticket for this issue.', 'Help desk'], ['The update is installed and tested.', 'Close the job']]],
+  [/[ée]lectrom|engin|automobile|m[ée]cani|maintenance|v[ée]hicule/i, 'Workshop and maintenance', [['The engine makes a strange noise.', 'Describe a fault'], ['We need to replace the brake pads.', 'Repairs'], ['Wear your safety glasses, please.', 'Safety'], ['Pass me the torque wrench.', 'Tools'], ['The diagnosis shows a sensor fault.', 'Diagnosis'], ['The car will be ready tomorrow afternoon.', 'Customer'], ['Check the oil level before you start.', 'Checks'], ['I’ve written the repair in the job card.', 'Reports']]],
+  [/g[ée]nie civil|travaux|b[âa]timent|construction|topograph/i, 'Building site', [['Wear your helmet on the site at all times.', 'Safety'], ['The concrete needs 28 days to cure.', 'Materials'], ['We’re behind schedule by two days.', 'Planning'], ['Please check the measurements on the plan.', 'Plans'], ['The truck will deliver the steel bars at 8.', 'Deliveries'], ['This wall must be level.', 'Quality'], ['Stop work: the scaffolding is not safe.', 'Danger'], ['I’ll send the daily site report.', 'Reports']]]];
+function vPhrases() {
+  const F = PB_FIELD.find(f => f[0].test(D.group.filiere || '')), secs = (F ? [[F[1], F[2]]] : []).concat(PB_GEN); logAct();
+  return `${backBar()}<h1>Phrasebook</h1><p class="sub">Ready phrases for work and your internship. Tap ▶ to hear one, then say it.</p>${secs.map(([h, L], k) => `<details class="card" ${k === 0 ? 'open' : ''}><summary><b>${esc(h)}</b> <span class="sub">${L.length}</span></summary>${L.map(([p, u]) => `<div class="row"><span class="t"><b class="lktext">${esc(p)}</b><div class="sub">${esc(u)}</div></span><button class="say" data-sayw="${esc(p)}" aria-label="Listen">${si('vol', 'ico sm')}</button></div>`).join('')}</details>`).join('')}`;
+}
+
+/* my progress: objectives reached, weekly streak, badges */
+function progressCard() {
+  const done = D.sessions.filter(s => s.done), withChk = done.filter(s => s.checkSub), reached = withChk.filter(s => s.checkSub.pass).length;
+  const dates = LS.get('st.act.' + D.group.id, []).concat(D.sessions.flatMap(s => [s.hwSub, s.prepSub, s.checkSub].filter(z => z && z.at).map(z => String(z.at).slice(0, 10))));
+  const weeks = new Set(dates.map(monday)); let streak = 0, w = monday(today()); if (!weeks.has(w)) { const p = new Date(w + 'T12:00:00'); p.setDate(p.getDate() - 7); w = p.toISOString().slice(0, 10); }
+  while (weeks.has(w)) { streak++; const p = new Date(w + 'T12:00:00'); p.setDate(p.getDate() - 7); w = p.toISOString().slice(0, 10); }
+  const last8 = [...Array(8)].map((_, i) => { const p = new Date(monday(today()) + 'T12:00:00'); p.setDate(p.getDate() - 7 * (7 - i)); return weeks.has(p.toISOString().slice(0, 10)); });
+  return `<h2>My progress</h2><div class="card"><div class="kpis" style="grid-template-columns:repeat(3,1fr)"><div class="kpi"><span>Objectives reached</span><b>${reached}/${withChk.length || '—'}</b></div><div class="kpi"><span>Weeks in a row</span><b>${streak}${streak >= 2 ? ' 🔥' : ''}</b></div><div class="kpi"><span>Words saved</span><b>${myWords().length}</b></div></div>
+    ${done.length ? `<div class="objrow">${done.map(s => `<span class="ob ${s.checkSub ? (s.checkSub.pass ? 'ok' : 'no') : ''}" title="S${s.n}">${s.checkSub ? (s.checkSub.pass ? '✓' : '✗') : '·'}<i>S${s.n}</i></span>`).join('')}</div><p class="sub">✓ objective of the session reached · ✗ not yet: open the lesson and practise · • = no objective check that day.</p>` : ''}
+    <div class="wk8">${last8.map((x, i) => `<span class="${x ? 'on' : ''}" title="${i === 7 ? 'This week' : ''}"></span>`).join('')}</div><p class="sub">Your last 8 weeks: a week counts when you do homework, a prep pack, flashcards or any practice.</p></div>`;
+}
+function displayCard() {
+  const p = PREF();
+  return `<h2>Display</h2><div class="card"><div class="row"><span class="t">Text size</span><span class="seg">${[[0, 'A'], [1, 'A+'], [2, 'A++']].map(([v, l]) => `<button class="${p.size === v ? 'on' : ''}" data-pref="size" data-v="${v}">${l}</button>`).join('')}</span></div>
+    <div class="row"><span class="t">Audio speed</span><span class="seg">${[[0.8, 'Slow'], [1, 'Normal']].map(([v, l]) => `<button class="${(p.rate || 1) === v ? 'on' : ''}" data-pref="rate" data-v="${v}">${l}</button>`).join('')}</span></div>
+    <div class="row"><span class="t">Save mobile data<div class="sub">Videos load only when you tap them.</div></span><span class="seg"><button class="${p.lite ? 'on' : ''}" data-pref="lite" data-v="1">On</button><button class="${p.lite ? '' : 'on'}" data-pref="lite" data-v="0">Off</button></span></div>
+    <div class="row"><span class="t">Help language</span><span class="seg">${[['en', 'EN'], ['fr', 'FR'], ['ar', 'ع']].map(([c, l]) => `<button class="${(p.help || 'en') === c ? 'on' : ''}" data-pref="help" data-v="${c}">${l}</button>`).join('')}</span></div></div>`;
+}
+function missedCard() {
+  const M = D.sessions.filter(s => s.done && s.absent && !(D.catchup || []).includes(s.n) && (s.summary || s.recap)); if (!M.length) return '';
+  const next = D.sessions.find(s => !s.done);
+  return `<div class="card warnc"><b>I was absent · ${M.length} session${M.length > 1 ? 's' : ''} to catch up</b>${next ? `<div class="sub">Do it before S${next.n} (${esc(fmt(next.date))}).</div>` : ''}${M.map(s => `<button class="todo" data-catch="${s.n}"><span class="ti o">${si('redo')}</span><span class="tt"><b>S${s.n} · ${esc(s.title)}</b><span class="sub">${esc(fmt(s.date))} · summary, words, 5 questions${s.hw && s.hw.open && !s.hwSub ? ' · homework' : ''}</span></span><span class="chev">${si('chev')}</span></button>`).join('')}</div>`;
+}
+function plusClick(t) {
+  if (t.dataset.pref) { const v = t.dataset.v; setPref(t.dataset.pref, t.dataset.pref === 'help' ? v : t.dataset.pref === 'lite' ? v === '1' : +v); render(); return true; }
+  if ('help' in t.dataset) { helpOpen = true; render(); return true; }
+  if ('shclose' in t.dataset) { helpOpen = false; render(); return true; }
+  if (t.dataset.helplang) { setPref('help', t.dataset.helplang); render(); return true; }
+  if (t.dataset.ics) { const x = D.tests.find(z => z.type === t.dataset.ics); if (x) icsFor(x); return true; }
+  if (t.dataset.pickname) { const i = $('#fname'); if (i) i.value = t.dataset.pickname; const b = $('#fsug'); if (b) b.innerHTML = `<div class="sub">✓ ${esc(t.dataset.pickname)} — now choose your date of birth.</div>`; return true; }
+  if ('cantsign' in t.dataset) { const u = cantSignIn(); if (u) open(u, '_blank', 'noopener'); return true; }
+  if (t.dataset.mwdel) { LS.set(MW(), myWords().filter(w => w.term !== t.dataset.mwdel)); render(); return true; }
+  if ('tpgo' in t.dataset) { tpStart(); return true; }
+  if ('tpstop' in t.dataset) { tpStop(); return true; }
+  if (t.dataset.vidload) { const v = D.sessions.flatMap(s => [s.video, (s.prepPack || {}).video]).find(x => x && ytId(x.url) === t.dataset.vidload); if (v) t.outerHTML = videoBox(v, true); return true; }
+  return false;
+}
+document.addEventListener('change', e => { const c = e.target.closest('[data-tpck]'); if (c && TP && TP.res) { TP.res.ck = TP.res.ck || []; TP.res.ck[+c.dataset.tpck] = c.checked; } });
+
 function render() {
   const app = $('#app'), tabs = $('#tabs');
-  if (!D) { app.innerHTML = login(); tabs.hidden = true; } else {
+  applyPref();
+  if (!D) { app.innerHTML = login(); tabs.hidden = true; loadGroups(); } else {
     document.documentElement.style.setProperty('--teal', D.group.color || '#1F7A80');
     const vs = view && D.sessions.find(x => x.n === view.n);
     const sub = !!(view && (view.kind === 'live' || vs || /^ot/.test(view.kind))) || !!(quiz && quiz.kind);
@@ -720,6 +975,9 @@ function render() {
     const todo = D.sessions.filter(x => x.hw && x.hw.open && !x.hwSub).length + D.sessions.filter(x => x.prepPack && !x.done && !x.prepSub).length;
     tabs.hidden = sub; tabs.innerHTML = `<span class="tbrand"><img src="icons/mark.png" alt=""><b>English</b><span>${esc(D.group.code)}</span></span>` + [['home', 'Home', 'home'], ['lessons', 'Lessons', 'book'], ['homework', 'Homework', 'clip', todo], ['practice', 'Practice', 'bulb'], ['me', 'Me', 'user']].map(([k, l, i, n]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${si(i)}${n ? `<span class="dot">${n}</span>` : ''}${l}</button>`).join('');
   }
+  const hb = document.getElementById('helpfab') || Object.assign(document.createElement('button'), { id: 'helpfab', className: 'helpfab' }); hb.setAttribute('data-help', ''); hb.setAttribute('aria-label', 'Help'); hb.textContent = '?'; if (!hb.isConnected) document.body.appendChild(hb);
+  hb.hidden = !!(view && view.kind === 'ot');
+  let hs = document.getElementById('helpsh'); if (!hs) { hs = document.createElement('div'); hs.id = 'helpsh'; document.body.appendChild(hs); } hs.innerHTML = helpSheet();
 }
 document.addEventListener('submit', e => { if (e.target.id === 'cf') { e.preventDefault(); const d = $('#dd').value, m = $('#dm').value, y = $('#dy').value; if (!d || !m || !y) { err = 'Choose your day, month and year of birth.'; return render(); }
   LS.set('st.last', { name: $('#fname').value.trim(), d, m, y }); LS.set('st.id', { name: $('#fname').value.trim(), dob: y + String(m).padStart(2, '0') + String(d).padStart(2, '0') }); err = ''; $('#app').innerHTML = '<div class="card center">Loading…</div>'; load(); } });
@@ -733,7 +991,9 @@ document.addEventListener('submit', async e => { if (e.target.id !== 'askf') ret
   try { const r = await post({ action: 'ask', text: txt }); if (r.error) return alert(r.error === 'many' ? 'Wait for answers to your questions first.' : 'Not sent.'); D.questions = (D.questions || []).concat([{ text: txt, at: new Date().toISOString() }]); LS.set('st.data', D); render(); alert('Sent to your trainer.'); } catch { alert('No connection.'); } });
 document.addEventListener('input', e => { const t = e.target; if (!view || view.kind !== 'hw') return; if (t.dataset.slip != null) { view.ans = view.ans || []; const a = Array.isArray(view.ans[+t.dataset.slip]) ? view.ans[+t.dataset.slip] : []; a[+t.dataset.f] = t.value; view.ans[+t.dataset.slip] = a; LS.set(`st.${view.src || 'hw'}.${D.group.id}.${view.n}`, view.ans); return; } const i = t.dataset.type ?? t.dataset.write; if (i == null) return; view.ans = view.ans || []; view.ans[+i] = t.value; LS.set(`st.${view.src || 'hw'}.${D.group.id}.${view.n}`, view.ans); if (t.dataset.write != null) { const w = $('#wc' + i); if (w) w.textContent = words(t.value) + ' words'; } });
 document.addEventListener('click', e => {
+  if (e.target.matches('.sheet[data-shclose]')) { helpOpen = false; return render(); }
   const t = e.target.closest('button,a,[data-flip],[data-open],[data-flipcard]'); if (!t || t.disabled) return;
+  if (plusClick(t)) return;
   if (t.dataset.tab) { tab = t.dataset.tab; view = null; pmode = t.dataset.pm || null; quiz = null; card = null; scrollTo(0, 0); return render(); }
   if ('install' in t.dataset && INSTALL) { INSTALL.prompt(); INSTALL.userChoice.finally(() => { INSTALL = null; render(); }); return; }
   if ('noinst' in t.dataset) { LS.set('st.noinstall', 1); return render(); }
