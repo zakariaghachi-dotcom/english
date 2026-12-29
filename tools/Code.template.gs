@@ -456,7 +456,7 @@ function dp_(p) {
   const data = read_(), sh = (data.dpShares || []).filter(x => x.token === String(p.t || '') && x.on !== false)[0]; if (!sh) return { error: 'link' };
   const now = Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyy-MM-dd'), K = { CC1: 'cc1', CC2: 'cc2', EFM: 'efm' };
   const cur = (data.trainer || {}).etab || ((data.etabs || [])[0] || {}).id; // v14: only the groups of the trainer's current establishment
-  const groups = (data.groups || []).filter(g => (!cur || !g.etab || g.etab === cur) && (!g.archived || (g.archiveUntil && now <= g.archiveUntil))).map(g => {
+  const groups = (data.groups || []).filter(g => !g.test && (!cur || !g.etab || g.etab === cur) && (!g.archived || (g.archiveUntil && now <= g.archiveUntil))).map(g => {
     const held = (g.sessions || []).filter(x => x.doneDate), studs = (g.students || []).filter(x => !x.demo);
     const absTot = held.reduce((t, x) => t + (x.absents || []).length, 0), seats = held.reduce((t, x) => t + studs.filter(st => !st.joined || x.doneDate >= st.joined).length, 0);
     return { code: g.code, filiere: g.filiere || '', niveau: g.niveau || '', module: g.module || '', etab: etabName_(data, g), color: g.color || '#1F7A80', archived: g.archived || null,
