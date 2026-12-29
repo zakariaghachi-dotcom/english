@@ -26,7 +26,7 @@ const IDS = {
   backups: '1860Y1Fzm_tBGRY_aD_440uOSP2uwnO0V', uploads: '13cGRuR7CbKAoPzZJlTuNCPn8fY4xFvkS',
   picDoc: '1YDKTjY6K3OTdaEWyHY5mknXOiyqg9L3X0a7tB7mVTNU', assets: '1OMnaiiyo1XGR351TFxOIQkg7GYWI6jD8'
 };
-const SCRIPT_VERSION = 16;
+const SCRIPT_VERSION = 17;
 
 __OPS__
 
@@ -109,6 +109,7 @@ function list_(folderId) {
 function doGet(e) {
   const p = e.parameter || {};
   if (p.action === 'trainee') return out_(trainee_(p));
+  if (p.action === 'audio') return out_(audioPub_(p));
   if (p.action === 'tgroups') return out_(tgroups_());
   if (p.action === 'tnames') return out_(tnames_(p));
   if (p.action === 'livepoll') return out_(livePoll_(p));
@@ -271,6 +272,17 @@ function hwScore_(hw, ans) {
 }
 /* v16 — sign-in helper for the trainee page: the groups, then at most 6 names that match the first letters typed
    (3 letters at least; never the whole class list; 30 lookups a minute per group). */
+/* v17 — lesson audio for the app and the trainee page: Google Drive no longer plays files inside other pages,
+   so the script sends the file itself. Only audio files used by a session (listening, dialogue, reading, tasks) are served. */
+function audioPub_(p) {
+  const id = String(p.id || ''); if (!/^[\w-]{20,}$/.test(id)) return { error: 'id' };
+  const data = read_(); let ok = false;
+  (data.groups || []).forEach(g => (g.sessions || []).forEach(s => { if (ok) return;
+    ['listening', 'dialogue', 'reading'].forEach(k => { if (s[k] && s[k].audioFileId === id) ok = true; });
+    if (!ok && JSON.stringify([s.check || '', s.hw || '', s.prepPack || '']).indexOf(id) >= 0) ok = true; }));
+  if (!ok) return { error: 'forbidden' };
+  const f = DriveApp.getFileById(id); return { ok: true, mime: f.getMimeType(), b64: Utilities.base64Encode(f.getBlob().getBytes()) };
+}
 function tgroups_() {
   const data = read_(), t = Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyy-MM-dd');
   const groups = (data.groups || []).filter(g => !g.archivedStub && (!g.archived || (g.archiveUntil || '') >= t) && (g.students || []).length)

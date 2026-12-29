@@ -1,6 +1,30 @@
 /* OFPPT Hub v3.5 — listening audio (made automatically by the sync script with Gemini voices) and public speaking ("Speak up"). Needs script v12. */
 'use strict';
 const audioUrl = id => `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`;
+/* 3.8.3 — audio through the sync script (Google Drive no longer plays its files inside other pages).
+   The first play downloads the file once (action=audio, script v17) and keeps it on this device; later plays are offline. */
+const AUD = new Map();
+async function audioBlobUrl(id, api) {
+  if (AUD.has(id)) return AUD.get(id);
+  const key = 'https://audio.cache/' + id;
+  try {
+    const c = await caches.open('hub-audio'); let r = await c.match(key);
+    if (!r) { const j = await (await fetch(`${api}?action=audio&id=${encodeURIComponent(id)}`)).json(); if (!j.ok) throw new Error(j.error || 'audio');
+      const bin = atob(j.b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      r = new Response(new Blob([u], { type: j.mime || 'audio/wav' })); await c.put(key, r.clone()); }
+    const url = URL.createObjectURL(await r.blob()); AUD.set(id, url); return url;
+  } catch (e) { console.warn('audio', e); return null; }
+}
+function hydrateAudio(api) {
+  document.querySelectorAll('audio[src*="drive.google.com/uc"]').forEach(a => {
+    let id = ''; try { id = new URL(a.src).searchParams.get('id'); } catch { } if (!id || !api) return;
+    const orig = a.src; a.removeAttribute('src'); a.dataset.aid = id; a.load();
+    if (!AUD.has(id)) a.insertAdjacentHTML('afterend', '<span class="aload" style="display:block;font-size:12px;opacity:.7">Loading the audio…</span>');
+    audioBlobUrl(id, api).then(u => { const s = a.nextElementSibling; if (s && s.classList.contains('aload')) s.remove(); a.src = u || orig; if (!u) a.insertAdjacentHTML('afterend', '<span class="aload" style="display:block;font-size:12px;color:#B3261E">Audio not available: connect to the internet and open the page again.</span>'); });
+  });
+}
+new MutationObserver(() => { clearTimeout(window.__audT); window.__audT = setTimeout(() => hydrateAudio(ls.get(LS.api)), 60); }).observe(document.documentElement, { childList: true, subtree: true });
+
 const SPK = [['v', 'Voice', 'pace, volume, pauses'], ['e', 'Eye contact and body', 'looks at the audience, posture, gestures'], ['s', 'Structure', 'hook, clear points, signposting, close'], ['l', 'Language', 'words and grammar of the session, clear meaning']];
 const SPK_PLAN = ['Stand, breathe, eye contact', 'Voice: pace, volume, pauses', 'Structure: hook, three points, close', 'Signposting: “First… Moving on… To sum up…”', 'Body language and gestures', 'Using a visual (slide, object, photo)', 'Answering questions, handling nerves', 'Final presentation (2–3 minutes)'];
 const PROJ_STEPS = ['Get your topic · say in 30 seconds why it matters', 'Stand, breathe, eye contact · a 30-second self-introduction', 'Voice: pace and pauses · the opening of your presentation', 'Plan: your 3 key ideas', 'A hook that gets attention', 'A strong close: summary + final sentence', 'Signposting: First… Moving on… To sum up…', 'Body language and gestures', 'Your visual: one slide, object or photo', 'Examples and numbers people remember', 'Answering questions politely', 'Handling nerves · timing to 3 minutes', 'Full rehearsal with a partner · feedback with the grid'];

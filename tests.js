@@ -36,8 +36,9 @@ let genSel = null, drawOpen = null;
 function testsOf(g) { return g.assessments.filter(a => a.type !== 'Diagnostic'); }
 function drawnMap(g, a) { const k = markKey(a.type), m = g.marks || {}, d = {}; for (const s of roster(g)) { const v = (m[s.id] || {})[k + 'Topic']; if (v != null && v !== '') d[s.id] = +v; } return d; }
 function vTests(gid, type) {
-  const g = (gid && groupById(gid)) || liveGroups()[0]; if (!g) return empty('No group yet.');
+  const g = (gid && groupById(gid)) || liveGroups().find(x => testsOf(x).length) || liveGroups()[0] || visibleGroups().find(x => testsOf(x).length); if (!g) return empty('No group yet.');
   const ts = testsOf(g), a = ts.find(x => x.type === type) || ts.find(x => !x.doneDate) || ts[0];
+  if (!a) return `${head('CC1 · CC2 · EFM — written or oral', 'Tests')}${empty(`${esc(g.code)} has no tests planned.${liveGroups().filter(x => x !== g && testsOf(x).length).map(x => ` <a href="#/tests/${x.id}">${esc(x.code)}</a>`).join(' ')}`)}`;
   const canOral = a.type !== 'EFM', oral = canOral && a.format === 'Oral', n = roster(g).length;
   return `${head('CC1 · CC2 · EFM — written or oral', 'Tests')}
   <div class="filters"><div class="seg">${liveGroups().map(x => `<a class="${x.id === g.id ? 'on' : ''}" href="#/tests/${x.id}/${a.type}">${esc(x.code)}</a>`).join('')}</div>

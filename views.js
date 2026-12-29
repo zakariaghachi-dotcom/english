@@ -97,7 +97,7 @@ function readyTags(g, s) { // what is ready for this session: lesson plan, deck,
   const P = s.prep || {}, plan = (P.parts || []).length || (P.intro || []).length, prep = s.prepPack, st = roster(g), pd = prep ? Object.keys(((g.prepSubs || {})[s.n]) || {}).length : 0;
   return (plan && !s.doneDate ? `<i class="${s.draft ? 'draft' : 'ok'}">${s.draft ? '✎ Draft' : '✓ Final'}</i>` : '') + [[plan, 'Lesson plan'], [s.lessonUrl || s.lessonFileId, 'Slides'], [s.check, 'Objective check']].map(([ok, l]) => `<i class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${l}</i>`).join('') + (prep ? `<i class="ok">Prep pack ${pd}/${st.length}</i>` : '');
 }
-const NEW_TEXT = 'Scanner: Photo series (photograph every sheet, then Mark all), sheets of another test are refused (new sheets carry a test code), alert when the version A/B is not filled, blanks and multiple answers counted wrong with an alert, close-ups when something is unclear.';
+const NEW_TEXT = 'Lesson audio now plays in the app and on the trainee page (it comes through your sync script and stays on the device after the first play). Tests and Grading open again.';
 function vHome() {
   const t = today(), nx = nextSession(), todayS = nx.filter(x => x.s.plannedDate === t), focus = todayS.length ? todayS : nx.filter(x => x.s.plannedDate === (nx[0] && nx[0].s.plannedDate));
   const lh = lastHeld(), att = lh ? sessionAttendance(lh.g, lh.s) : null, bd = briefDone();
@@ -352,8 +352,9 @@ const SPEECH_RUB = [['delivery', 'Voice: pace, volume, pauses', 4], ['nonverbal'
 const rubricOf = (g, k) => { const a = g && g.assessments.find(x => markKey(x.type) === k); return a && a.speakGrid ? SPEECH_RUB : RUBRIC.map(r => [r[0], r[1], 4]); };
 const markKey = t => ({ Diagnostic: 'diag', CC1: 'cc1', CC2: 'cc2', EFM: 'efm' })[t];
 function vGrading(gid, type, sid) {
-  const g = gid ? groupById(gid) : liveGroups()[0]; if (!g) return empty('No group yet.');
-  const a = g.assessments.find(x => x.type === type) || g.assessments.find(x => x.type !== 'Diagnostic' && !x.doneDate) || g.assessments[1];
+  const g = gid ? groupById(gid) : (liveGroups().find(x => x.assessments.some(y => y.type !== 'Diagnostic')) || liveGroups()[0]); if (!g) return empty('No group yet.');
+  const a = g.assessments.find(x => x.type === type) || g.assessments.find(x => x.type !== 'Diagnostic' && !x.doneDate) || g.assessments.find(x => x.type !== 'Diagnostic');
+  if (!a) return `${head('Marks', 'Grading')}${empty(`${esc(g.code)} has no tests to grade.${liveGroups().filter(x => x !== g && x.assessments.some(y => y.type !== 'Diagnostic')).map(x => ` <a href="#/grading/${x.id}">${esc(x.code)}</a>`).join(' ')}`)}`;
   const k = markKey(a.type), max = MAX[a.type], studs = roster(g), m = g.marks || {}, oral = a.format === 'Oral';
   const vals = studs.map(s => (m[s.id] || {})[k]).filter(v => v !== undefined && v !== null && v !== '').map(Number);
   const avg = vals.length ? vals.reduce((x, y) => x + y, 0) / vals.length : null, pass = vals.filter(v => v >= max / 2).length;
