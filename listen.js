@@ -18,7 +18,7 @@ async function audioBlobUrl(id, api) {
 const ARATE = {};   // speed chosen for each audio (kept when the page redraws or the audio reloads)
 document.addEventListener('play', e => { const a = e.target; if (a.tagName !== 'AUDIO') return; const r = ARATE[a.dataset.aid || a.id]; if (r) a.playbackRate = a.defaultPlaybackRate = r; }, true);
 document.addEventListener('loadedmetadata', e => { const a = e.target; if (a.tagName !== 'AUDIO') return; const r = ARATE[a.dataset.aid || a.id]; if (r) a.playbackRate = a.defaultPlaybackRate = r; }, true);
-function setRate(a, v) { if (!a) return; ARATE[a.dataset.aid || a.id] = v; a.defaultPlaybackRate = v; a.playbackRate = v; }
+function setRate(a, v) { if (!a) return; ARATE[a.dataset.aid || a.id] = v; ARATE[a.id] = v; a.defaultPlaybackRate = v; a.playbackRate = v; }
 function hydrateAudio(api) {
   document.querySelectorAll('audio[src*="drive.google.com/uc"]').forEach(a => {
     let id = ''; try { id = new URL(a.src).searchParams.get('id'); } catch { } if (!id || !api) return;
@@ -27,7 +27,8 @@ function hydrateAudio(api) {
     audioBlobUrl(id, api).then(u => { const s = a.nextElementSibling; if (s && s.classList.contains('aload')) s.remove(); a.src = u || orig; if (!u) a.insertAdjacentHTML('afterend', '<span class="aload" style="display:block;font-size:12px;color:#B3261E">Audio not available: connect to the internet and open the page again.</span>'); });
   });
 }
-new MutationObserver(() => { clearTimeout(window.__audT); window.__audT = setTimeout(() => hydrateAudio(ls.get(LS.api)), 60); }).observe(document.documentElement, { childList: true, subtree: true });
+function rateMarks() { document.querySelectorAll('[data-act="arate"]').forEach(b => { const a = document.getElementById(b.dataset.id); if (!a) return; const r = ARATE[a.dataset.aid || a.id] || ARATE[a.id] || 1; b.classList.toggle('on', +b.dataset.v === r); }); }
+new MutationObserver(() => { clearTimeout(window.__audT); window.__audT = setTimeout(() => { hydrateAudio(ls.get(LS.api)); rateMarks(); }, 60); }).observe(document.documentElement, { childList: true, subtree: true });
 
 const SPK = [['v', 'Voice', 'pace, volume, pauses'], ['e', 'Eye contact and body', 'looks at the audience, posture, gestures'], ['s', 'Structure', 'hook, clear points, signposting, close'], ['l', 'Language', 'words and grammar of the session, clear meaning']];
 const SPK_PLAN = ['Stand, breathe, eye contact', 'Voice: pace, volume, pauses', 'Structure: hook, three points, close', 'Signposting: “First… Moving on… To sum up…”', 'Body language and gestures', 'Using a visual (slide, object, photo)', 'Answering questions, handling nerves', 'Final presentation (2–3 minutes)'];
@@ -90,7 +91,7 @@ function geminiCard() {
 
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const act = b.dataset.act;
-  if (act === 'arate') { const a = document.getElementById(b.dataset.id); setRate(a, +b.dataset.v); b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); return; }
+  if (act === 'arate') { const a = document.getElementById(b.dataset.id); setRate(a, +b.dataset.v); rateMarks(); return; }
   if (act === 'lbigx') { const el = $('#lbig'); if (el) { const a = el.querySelector('audio'); if (a) a.pause(); el.remove(); } return; }
   if (act === 'ltrans') { const t = b.nextElementSibling; t.hidden = !t.hidden; return; }
   if (act === 'gemsave') { const v = ($('#gemKey').value || '').trim(); if (v.length < 20) return toast('Paste the whole key'); try { const r = await API.post({ action: 'setgemini', gkey: v }); toast(r.ok ? 'Key saved' : 'Not saved'); $('#gemKey').value = ''; GEM = null; geminiStatus(); } catch { toast('No connection'); } return; }

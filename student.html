@@ -715,7 +715,7 @@ async function audioBlobUrl(id, api) {
 const ARATE = {};   // speed chosen for each audio (kept when the page redraws or the audio reloads)
 document.addEventListener('play', e => { const a = e.target; if (a.tagName !== 'AUDIO') return; const r = ARATE[a.dataset.aid || a.id]; if (r) a.playbackRate = a.defaultPlaybackRate = r; }, true);
 document.addEventListener('loadedmetadata', e => { const a = e.target; if (a.tagName !== 'AUDIO') return; const r = ARATE[a.dataset.aid || a.id]; if (r) a.playbackRate = a.defaultPlaybackRate = r; }, true);
-function setRate(a, v) { if (!a) return; ARATE[a.dataset.aid || a.id] = v; a.defaultPlaybackRate = v; a.playbackRate = v; }
+function setRate(a, v) { if (!a) return; ARATE[a.dataset.aid || a.id] = v; ARATE[a.id] = v; a.defaultPlaybackRate = v; a.playbackRate = v; }
 function hydrateAudio(api) {
   document.querySelectorAll('audio[src*="drive.google.com/uc"]').forEach(a => {
     let id = ''; try { id = new URL(a.src).searchParams.get('id'); } catch { } if (!id || !api) return;
@@ -724,7 +724,8 @@ function hydrateAudio(api) {
     audioBlobUrl(id, api).then(u => { const s = a.nextElementSibling; if (s && s.classList.contains('aload')) s.remove(); a.src = u || orig; if (!u) a.insertAdjacentHTML('afterend', '<span class="aload" style="display:block;font-size:12px;color:#B3261E">Audio not available: connect to the internet and open the page again.</span>'); });
   });
 }
-new MutationObserver(() => { clearTimeout(window.__audT); window.__audT = setTimeout(() => { if (!PREF().lite || document.querySelector('audio[data-aid]')) hydrateAudio(LS.get('st.api')); }, 60); }).observe(document.documentElement, { childList: true, subtree: true });
+function rateMarks() { document.querySelectorAll('[data-lrate]').forEach(b => { const a = document.getElementById(b.dataset.lrate); if (!a) return; const r = ARATE[a.dataset.aid || a.id] || ARATE[a.id] || 1; b.classList.toggle('primary', +b.dataset.v === r); }); }
+new MutationObserver(() => { clearTimeout(window.__audT); window.__audT = setTimeout(() => { if (!PREF().lite || document.querySelector('audio[data-aid]')) hydrateAudio(LS.get('st.api')); rateMarks(); }, 60); }).observe(document.documentElement, { childList: true, subtree: true });
 
 /* model dialogue: listen (Gemini audio), repeat line by line, or "your turn" (one role muted) — line practice uses the phone's voice */
 function dialogueBlock(s) { const L = s.dialogue, roles = [...new Set((L.lines || []).map(l => l[0]))];
@@ -1052,7 +1053,7 @@ document.addEventListener('click', e => {
   if (t.dataset.q) { if (t.dataset.q === 'menu') quiz = null; else newQuiz(t.dataset.q); return render(); }
   if (t.dataset.a != null && quiz && quiz.ans == null) { quiz.ans = +t.dataset.a; const q = quiz.list[quiz.i]; if (quiz.ans === q.c) { quiz.score++; if (quiz.kind === 'mist') fixMistake(q); } else if (quiz.kind !== 'mock') addMistake(q); else quiz.wrong.push(q); return render(); }
   if ('next' in t.dataset) { quiz.i++; quiz.ans = null; if (quiz.kind && quiz.i >= quiz.list.length) quizDone(); return render(); }
-  if (t.dataset.lrate) { const au = document.getElementById(t.dataset.lrate); setRate(au, +t.dataset.v); t.parentElement.querySelectorAll('[data-lrate]').forEach(x => x.classList.toggle('primary', x === t)); return; }
+  if (t.dataset.lrate) { const au = document.getElementById(t.dataset.lrate); setRate(au, +t.dataset.v); rateMarks(); return; }
   if ('ltr' in t.dataset) { const x = t.parentElement.nextElementSibling; x.hidden = !x.hidden; return; }
   if ('lans' in t.dataset) { t.nextElementSibling.hidden = false; t.remove(); return; }
   if (otClick(t)) return;
