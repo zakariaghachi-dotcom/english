@@ -32,10 +32,11 @@ const OMR = (() => {
     const bits = Array.from({ length: 8 }, (_, i) => ({ x: 23.5 + i * 6.6, y: 72.5, s: 4.5 }));
     const tens = Array.from({ length: 4 }, (_, d) => ({ x: 33 + d * 5, y: 70.2, r: 2, l: String(d) }));
     const units = Array.from({ length: 10 }, (_, d) => ({ x: 33 + d * 5, y: 75.6, r: 2, l: String(d) }));
+    const code = Array.from({ length: 8 }, (_, i) => ({ x: 70 + i * 7, y: 10, s: 4 }));   // test code (type + group), top margin
     const ver = [{ x: 168, y: 57.5, r: 2.9, l: 'A' }, { x: 176, y: 57.5, r: 2.9, l: 'B' }];
     let wr = null;
     if (plan.writing) { const m = plan.writing, step = Math.min(9, (191 - 80) / (m + 2.5)); wr = { y: 251, h: 14, b: Array.from({ length: m + 1 }, (_, d) => ({ x: 80 + d * step, y: 258, r: 3.2, l: String(d), v: d })).concat([{ x: 80 + (m + 1.6) * step, y: 258, r: 3.2, l: '½', v: 0.5, half: true }]) }; }
-    return { n, cols, qs, secs, bits, tens, units, ver, wr, plan };
+    return { n, cols, qs, secs, bits, tens, units, ver, wr, plan, code };
   }
 
   /* ---------- drawing (SVG in mm) ---------- */
@@ -53,6 +54,7 @@ const OMR = (() => {
     p.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm" class="omrsheet">`);
     p.push(`<rect width="${W}" height="${H}" fill="#fff"/>`);
     for (const [x, y] of MARKS) p.push(`<rect x="${x - MK / 2}" y="${y - MK / 2}" width="${MK}" height="${MK}" fill="#000"/>`);
+    if (info.code && g.code) { const cb = info.code.toString(2).padStart(8, '0'); g.code.forEach((b, i) => { if (cb[i] === '1') p.push(`<rect x="${b.x - b.s / 2}" y="${b.y - b.s / 2}" width="${b.s}" height="${b.s}" fill="#000"/>`); }); p.push(txt(129, 11.2, 'TEST CODE · DO NOT WRITE HERE', { s: 1.9, w: 700, c: '#9AA8B5', ls: .1 })); }
     // header
     if (info.logo) p.push(`<image href="${info.logo}" x="19" y="14" width="22" height="16" preserveAspectRatio="xMidYMid meet"/>`);
     p.push(txt(45, 17.5, 'Office de la Formation Professionnelle et de la Promotion du Travail', { s: 2.6, c: G }));
@@ -224,7 +226,9 @@ const OMR = (() => {
     if (g.wr) { const whole = g.wr.b.filter(b => !b.half), c = choose(whole.map(b => darkness(img, map, b)), T), half = darkness(img, map, g.wr.b.find(b => b.half));
       if (typeof c.a === 'number' && c.a >= 0) { w = whole[c.a].v + (half >= T.fill ? 0.5 : 0); wDoubt = c.doubt || (half >= T.doubt && half < T.fill); } else if (Array.isArray(c.a)) wDoubt = true; }
     const blanks = qs.filter(q => q.a === -1).length, multis = qs.filter(q => q.multi).length;
-    return { marks: m, qs, num, numDoubt, ver: typeof v.a === 'number' && v.a >= 0 ? v.a : null, verDoubt: v.doubt || Array.isArray(v.a), w, wDoubt, size: [img.w, img.h], blanks, multis, T, view: { c: img.c, map } };
+    let code = null; if (g.code) { const cd = g.code.map(b => darkness(img, map, { x: b.x, y: b.y, r: b.s / 2 }, 0.55)), ch = Math.max(...cd), cl = Math.min(...cd);
+      if (ch - cl > 0.3) code = parseInt(cd.map(d => d > (ch + cl) / 2 ? 1 : 0).join(''), 2); }
+    return { marks: m, qs, num, numDoubt, ver: typeof v.a === 'number' && v.a >= 0 ? v.a : null, verDoubt: v.doubt || Array.isArray(v.a), verMissing: v.a === -1, verMulti: Array.isArray(v.a), w, wDoubt, size: [img.w, img.h], blanks, multis, code, T, view: { c: img.c, map } };
   }
   /* close-up of a part of the sheet (mm box) from the image that was read: doubtful answers, unreadable trainee */
   function crop(rd, x, y, w, h, outW) {
@@ -235,7 +239,7 @@ const OMR = (() => {
   }
   /* mark a reading against the keys: keys = {A: [idx...], B: [...]} */
   function score(rd, keys, plan, sections, override) {
-    const v = rd.ver == null ? 0 : rd.ver, key = keys[v === 1 ? 'B' : 'A'] || keys.A, qs = [];
+    const v = override && override.ver != null ? override.ver : rd.ver == null ? 0 : rd.ver, key = keys[v === 1 ? 'B' : 'A'] || keys.A, qs = [];
     let right = 0;
     rd.qs.forEach((q, i) => { const a = override && override[i] !== undefined ? override[i] : q.a, ok = typeof a === 'number' && a >= 0 && a === key[i]; if (ok) right++; qs.push({ a, key: key[i], ok, multi: Array.isArray(a), blank: a === -1, doubt: q.doubt && !(override && override[i] !== undefined) && key[i] >= 0, nokey: key[i] < 0 }); });
     const mcq = right * plan.pts, w = override && override.w !== undefined ? override.w : rd.w, total = mcq + (plan.writing ? (w || 0) : 0);

@@ -65,8 +65,12 @@ function bankCard(g, a) {
     <div class="actions"><a class="btn ${a.paper ? 'primary' : ''}" href="#/sheets/${g.id}/${a.type}">${ic('printer')} Answer sheets</a><a class="btn ${a.paper ? 'primary' : ''}" href="#/scan/${g.id}/${a.type}">${ic('camera')} Scan the sheets</a>${scanned ? `<a class="btn" href="#/corrected/${g.id}/${a.type}">${ic('file-text')} Corrected sheets (${scanned})</a>` : ''}
     <button data-act="ask" data-t="${esc(`${g.code} ${a.type}: make the final PDFs (papers A/B with the official header, keys, answer sheets, PV) from the paper in the app`)}" data-g="${esc(g.id)}">${ic('pdf')} PDFs + PV from Claude</button></div>`);
 }
+/* test code printed in the top margin of every sheet: test type + group, so a sheet of another test is refused */
+function testCode(g, a) { const T = { CC1: 1, CC2: 2, EFM: 3 }[a.type] || 0; let h = 0; for (const c of String(g.id)) h = (h * 31 + c.charCodeAt(0)) % 63; return (T << 6) | (h + 1); }
+function codeCheck(g, a, rd) { if (rd.code == null) return { ok: true, old: true }; const want = testCode(g, a); if (rd.code === want) return { ok: true };
+  const t = ['a diagnostic', 'a CC1', 'a CC2', 'an EFM'][rd.code >> 6] || 'another', same = (rd.code & 63) === (want & 63); return { ok: false, why: `This is ${t} sheet ${same ? 'of this group' : 'of another group'}, not ${a.type} ${g.code}` }; }
 function sheetInfo(g, a, s) {
-  const e = etabOf(g); return { etab: e.name, dr: e.dr, test: a.type, date: fmtS(a.plannedDate) || '', name: s ? s.name : '', no: s ? roster(g).indexOf(s) + 1 : 0, group: g.code, module: `${g.module}${g.filiere ? ' · ' + g.filiere.replace(/\s*\(.*\)/, '') : ''}`.slice(0, 58), trainer: DATA.trainer.nom || '', logo: 'icons/ofppt.png', spare: !s };
+  const e = etabOf(g); return { etab: e.name, dr: e.dr, test: a.type, date: fmtS(a.plannedDate) || '', name: s ? s.name : '', no: s ? roster(g).indexOf(s) + 1 : 0, group: g.code, module: `${g.module}${g.filiere ? ' · ' + g.filiere.replace(/\s*\(.*\)/, '') : ''}`.slice(0, 58), trainer: DATA.trainer.nom || '', logo: 'icons/ofppt.png', spare: !s, code: testCode(g, a) };
 }
 function vSheets(g, a) {
   if (!a) return empty('Unknown test.');
@@ -107,9 +111,11 @@ function vScan(g, a) {
   const k = markKey(a.type), done = roster(g).filter(s => ((g.marks || {})[s.id] || {})[k + 'Scan']);
   return `${back(`#/tests/${g.id}/${a.type}`, 'Tests')}${head(`${esc(g.code)} · ${a.type} · ${done.length}/${roster(g).length} scanned`, 'Scan the sheets')}
   ${a.paper ? '' : `<div class="warnbox card">No paper in the app for this test: make the paper first, the answer keys come from it.</div>`}
-  <div class="scanwrap"><div class="scancam"><video id="scanVideo" playsinline muted></video><div class="scanframe"><i></i><i></i><i></i><i></i></div><div class="scanflash" id="scanFlash"></div><div class="scanstate" id="scanState">Take a photo, or tap Live camera</div></div>
-    <div class="scanside"><div class="actions"><label class="btn primary">${ic('camera')} Take a photo<input type="file" accept="image/*" capture="environment" class="scanSnapIn" data-g="${esc(g.id)}" data-t="${a.type}" hidden></label><button data-act="scancam" data-g="${esc(g.id)}" data-t="${a.type}">${ic('player-play')} Live camera</button><button data-act="scansnap" data-g="${esc(g.id)}" data-t="${a.type}">${ic('zoom-check')} Read now</button><label class="btn">${ic('upload')} Many photos<input type="file" accept="image/*" multiple id="scanFiles" data-g="${esc(g.id)}" data-t="${a.type}" hidden></label></div>
-    <p class="sub"><b>Easiest:</b> “Take a photo” of each sheet (flat on the table, good light, the 4 black corners in the picture); after each mark, tap “Next photo”. Or take all the photos first and choose them together with “Many photos”. <b>Live camera:</b> it reads by itself; “Read now” reads the picture at once.</p>
+  <div class="scanwrap"><div class="scancam"><video id="scanVideo" playsinline muted></video><div class="scanframe"><i></i><i></i><i></i><i></i></div><div class="scanflash" id="scanFlash"></div><button class="shutter" id="scanShutter" data-act="scanshot" data-g="${esc(g.id)}" data-t="${a.type}" hidden aria-label="Take the photo"><i></i></button><div class="scanstate" id="scanState">Take a photo, or tap Live camera</div></div>
+    <div class="scanside"><div class="actions"><label class="btn">${ic('camera')} One photo<input type="file" accept="image/*" capture="environment" class="scanSnapIn" data-g="${esc(g.id)}" data-t="${a.type}" hidden></label><button class="primary" data-act="scanseries" data-g="${esc(g.id)}" data-t="${a.type}">${ic('camera')} Photo series</button><button data-act="scancam" data-g="${esc(g.id)}" data-t="${a.type}">${ic('player-play')} Live camera</button><button data-act="scansnap" data-g="${esc(g.id)}" data-t="${a.type}">${ic('zoom-check')} Read now</button><label class="btn">${ic('upload')} Many photos<input type="file" accept="image/*" multiple id="scanFiles" data-g="${esc(g.id)}" data-t="${a.type}" hidden></label></div>
+    <div id="scanShots" class="shotbar"></div>
+    <p class="sub"><b>Photo series (fastest):</b> the camera stays open; tap the round button for each sheet (a ✓ shows the 4 corners were found, ✗ = take it again), then “Mark all” at the end. The photos are kept on the phone until they are marked.</p>
+    <p class="sub"><b>Other ways:</b> “Take a photo” of each sheet (flat on the table, good light, the 4 black corners in the picture); after each mark, tap “Next photo”. Or take all the photos first and choose them together with “Many photos”. <b>Live camera:</b> it reads by itself; “Read now” reads the picture at once.</p>
     <p class="sub">Blank answers and answers with several circles filled are counted wrong; you get an alert with the numbers. Light or half-filled circles are read with this sheet's own darkness. When something is unclear you see a close-up of the sheet: tap the right letter, then Save.</p>
     <div id="scanResult"></div><div id="scanLog"></div><div id="scanStats">${scanStatsHtml(g, a)}</div><div id="scanMissing">${missingHtml(g, a)}</div></div></div>
   ${card('Scanned', done.length ? done.map(s => { const m = g.marks[s.id]; return `<div class="row"><span class="t"><b>${esc(s.name)}</b><span class="muted">${(m[k + 'Scan'].doubts || []).length ? m[k + 'Scan'].doubts.length + ' checked by you · ' : ''}version ${verL(m[k + 'Scan'].ver) === 'B' ? 'B' : 'A'}</span></span><span class="pill ${m[k] >= MAX[a.type] / 2 ? 'done' : 'late'}">${fmtPts(m[k])} / ${MAX[a.type]}</span><a class="btn ib" href="#/corrected/${g.id}/${a.type}/${encodeURIComponent(s.id)}" aria-label="Corrected sheet">${ic('file-text')}</a></div>`; }).join('') : empty('Nothing scanned yet.'), `<a class="link" href="#/grading/${g.id}/${a.type}">Marks and analysis ${ic('chevron-right')}</a>`)}`;
@@ -122,6 +128,8 @@ function showScanResult(g, a, rd, saved) {
     <div class="sub">Version ${s.ver === 1 ? 'B' : 'A'}${rd.verDoubt ? ' (check)' : ''} · ${s.right}/${s.qs.filter(q => !q.nokey).length} right${s.plan.writing ? ` · writing ${s.w == null ? 'not filled' : fmtPts(s.w)}` : ''}${saved ? ' · saved ✓' : ''}</div>
     ${old ? `<div class="oldnew"><b>Already scanned${old.at ? ' on ' + esc(fmt(old.at.slice(0, 10))) : ''}</b><div class="row2"><span>Old mark</span><b>${oldMark == null ? '—' : fmtPts(+oldMark)} / ${fmtPts(OMR.maxOf(s.plan))}</b></div><div class="row2"><span>New mark</span><b>${fmtPts(s.total)} / ${fmtPts(OMR.maxOf(s.plan))}</b></div></div>` : ''}
     ${rd.blanks || rd.multis ? `<div class="scanalert">${ic('alert-triangle')} ${[rd.blanks ? `${rd.blanks} blank` : '', rd.multis ? `${rd.multis} with several answers` : ''].filter(Boolean).join(' · ')} <span class="muted">— counted wrong${blankList(rd)}</span></div>` : ''}
+    ${(rd.verMissing || rd.verMulti) && ov.ver == null ? `<div class="scanalert">${ic('alert-triangle')} Version ${rd.verMissing ? 'not filled' : 'filled twice'}: which version did this trainee answer?</div><div class="scancrop" data-crop="ver"></div><div class="doubt"><span>Version</span><button data-act="scanfix" data-q="ver" data-v="0">A</button><button data-act="scanfix" data-q="ver" data-v="1">B</button></div>` : ''}
+    ${rd.code == null ? '<div class="sub">Sheet printed before the test code: the test is not checked.</div>' : ''}
     ${!st ? `<div class="scancrop" data-crop="name"></div><label>Who is it?</label><select id="scanWho">${roster(g).map((x, i) => `<option value="${i + 1}">${i + 1}. ${esc(x.name)}</option>`).join('')}</select>` : ''}
     ${doubts.map(i => `<div class="scancrop" data-crop="q${i}"></div><div class="doubt"><span>Q${i + 1}</span>${labels[i].map((l, j) => `<button data-act="scanfix" data-q="${i}" data-v="${j}">${l}</button>`).join('')}<button data-act="scanfix" data-q="${i}" data-v="-1">blank</button></div>`).join('')}
     ${s.plan.writing && (rd.wDoubt || s.w == null) ? `<div class="doubt"><span>Writing</span><input id="scanW" type="number" min="0" max="${s.plan.writing}" step="0.5" value="${s.w ?? ''}" placeholder="0–${s.plan.writing}"></div>` : ''}
@@ -134,13 +142,14 @@ function drawCrops(a, rd) {
   const geo = sheetGeom(a);
   document.querySelectorAll('#scanResult [data-crop]').forEach(el => { const k = el.dataset.crop; let c = null;
     if (k === 'name') c = OMR.crop(rd, 17, 34, 176, 15, 420);
+    else if (k === 'ver') c = OMR.crop(rd, 156, 48, 37, 15, 260);
     else { const q = geo.qs[+k.slice(1)]; if (q) c = OMR.crop(rd, q.x - 1, q.y - 0.5, q.w + 2, q.h + 1, 360); }
     if (c) { el.innerHTML = ''; el.appendChild(c); } else el.remove(); });
 }
 function beepWarn() { try { const c = new (window.AudioContext || window.webkitAudioContext)(); [0, 220].forEach(t => setTimeout(() => { const o = c.createOscillator(); o.connect(c.destination); o.frequency.value = 520; o.start(); setTimeout(() => o.stop(), 120); }, t)); setTimeout(() => c.close(), 600); } catch { } if (navigator.vibrate) navigator.vibrate([80, 60, 80]); }
 function beepOk() { try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(); o.connect(c.destination); o.frequency.value = 1320; o.start(); setTimeout(() => { o.stop(); c.close(); }, 140); } catch { } if (navigator.vibrate) navigator.vibrate(60); }
 function oldScan(g, a, num) { const s = num && roster(g)[num - 1]; return s ? ((g.marks || {})[s.id] || {})[markKey(a.type) + 'Scan'] : null; }
-function isClean(g, a, rd) { return !!(rd.num && roster(g)[rd.num - 1] && !oldScan(g, a, rd.num) && !rd.numDoubt && !rd.verDoubt && !rd.qs.some(q => q.doubt) && !(OMR.planOf(a).writing && (rd.w == null || rd.wDoubt))); }
+function isClean(g, a, rd) { return !!(rd.num && roster(g)[rd.num - 1] && !oldScan(g, a, rd.num) && !rd.numDoubt && !rd.verDoubt && !rd.verMissing && !rd.qs.some(q => q.doubt) && !(OMR.planOf(a).writing && (rd.w == null || rd.wDoubt))); }
 /* big mark on the camera picture + a line in the session list */
 function scanDone(g, a, s) {
   const st = s && s.sid && student(g, s.sid); if (!st) return;
@@ -151,15 +160,19 @@ function scanDone(g, a, s) {
 }
 function resumeCamera(ms) { if (!SCAN || !SCAN.stream) return; clearTimeout(SCAN.resumeT); SCAN.resumeT = setTimeout(() => { if (!SCAN) return; SCAN.paused = false; SCAN.override = {}; const st = $('#scanState'); if (st) st.textContent = 'Next sheet…'; }, ms); }
 function handleReading(g, a, rd) {
-  SCAN.rd = rd; SCAN.override = {}; if (rd.blanks || rd.multis) { beepWarn(); toast(`⚠ ${[rd.blanks ? rd.blanks + ' blank' : '', rd.multis ? rd.multis + ' with several answers' : ''].filter(Boolean).join(' · ')} (counted wrong)`); } else beepOk();
+  const cc = codeCheck(g, a, rd);
+  if (!cc.ok) { beepWarn(); toast('⛔ ' + cc.why); const st = $('#scanState'); if (st) st.textContent = '⛔ Not this test · show the next sheet'; const h = $('#scanResult'); if (h) h.innerHTML = `<div class="card scanres warn"><b>⛔ Sheet refused</b><p>${esc(cc.why)}.</p><div class="actions"><button data-act="scannext">OK</button></div></div>`; resumeCamera(2500); return; }
+  if (rd.verMissing || rd.verMulti) toast(`⚠ Version ${rd.verMissing ? 'not filled' : 'filled twice'}: choose A or B`);
+  SCAN.rd = rd; SCAN.override = {}; if (rd.blanks || rd.multis || rd.verMissing || rd.verMulti) { beepWarn(); toast(`⚠ ${[rd.blanks ? rd.blanks + ' blank' : '', rd.multis ? rd.multis + ' with several answers' : ''].filter(Boolean).join(' · ')} (counted wrong)`); } else beepOk();
   if (isClean(g, a, rd)) { const s = saveScan(g, a, rd); showScanResult(g, a, rd, true); scanDone(g, a, s); resumeCamera(1800); }
   else { showScanResult(g, a, rd, false); const st = $('#scanState'); if (st) st.textContent = 'Check the result, then Save'; }
 }
-async function startCamera(g, a) {
-  stopCamera(); SCAN = { g: g.id, a: a.type, last: null, stableKey: null };
+async function startCamera(g, a, series) {
+  stopCamera(); SCAN = { g: g.id, a: a.type, last: null, stableKey: null, series: !!series };
   try {
-    const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: series ? 2560 : 1920 }, height: { ideal: series ? 1920 : 1080 } }, audio: false });
     const v = $('#scanVideo'); v.srcObject = st; await v.play(); SCAN.stream = st; $('#scanState').textContent = 'Looking for the 4 corner squares…';
+    if (series) { $('#scanShutter').hidden = false; $('#scanState').textContent = 'Tap the round button for each sheet'; drawShots(g, a); return; }
     const geo = sheetGeom(a);
     SCAN.timer = setInterval(() => {
       if (SCAN.busy || SCAN.paused || !v.videoWidth) return; SCAN.busy = true;
@@ -176,15 +189,41 @@ async function startCamera(g, a) {
   } catch (e) { toast('Camera not available: ' + (e.message || e.name) + ' — use Photos'); }
 }
 function nextPending(g, a) { if (!SCAN || !SCAN.pending || !SCAN.pending.length) return false; SCAN.rd = SCAN.pending.shift(); SCAN.override = {}; showScanResult(g, a, SCAN.rd, false); const h = $('#scanResult .row2'); if (h && SCAN.pending.length) h.insertAdjacentHTML('afterend', `<div class="sub">${SCAN.pending.length} more to check after this one</div>`); return true; }
+/* photo series: photos are kept (memory + phone database) and marked together at the end */
+let SHOTS = null; const shotKey = (g, a) => `shots.${g.id}.${a.type}`;
+async function loadShots(g, a) { if (SHOTS && SHOTS.key === shotKey(g, a)) return SHOTS; SHOTS = { key: shotKey(g, a), list: [] };
+  try { if (IDB) await new Promise(ok => { const r = IDB.transaction('kv').objectStore('kv').get(SHOTS.key); r.onsuccess = () => { SHOTS.list = r.result || []; ok(); }; r.onerror = ok; }); } catch { } return SHOTS; }
+function saveShots() { try { idbPut(SHOTS.key, SHOTS.list.length ? SHOTS.list : undefined); } catch { } }
+async function drawShots(g, a) { await loadShots(g, a); const h = $('#scanShots'); if (!h) return; const L = SHOTS.list;
+  h.innerHTML = L.length ? `<div class="shots">${L.map((x, i) => `<button class="shot ${x.ok ? 'ok' : 'no'}" data-act="shotdel" data-i="${i}" title="${x.ok ? 'Corners found' : esc(x.why || 'Corners not found: take it again')} · tap to remove"><img src="${URL.createObjectURL(x.thumb || x.blob)}" alt=""><b>${x.ok ? '✓' : '✗'}</b></button>`).join('')}</div>
+    <div class="actions"><button class="primary" data-act="scanmarkall" data-g="${esc(g.id)}" data-t="${a.type}">${ic('check')} Mark all ${L.length} photo${L.length > 1 ? 's' : ''}</button><button data-act="shotclear">${ic('trash')} Clear</button></div>${L.some(x => !x.ok) ? '<p class="sub">✗ = corners not found or another test: tap it to remove, then take it again.</p>' : ''}` : '';
+}
+async function takeShot(g, a) {
+  const v = $('#scanVideo'); if (!v || !v.videoWidth) return; let blob = null;
+  try { if (window.ImageCapture) { const ic2 = new ImageCapture(SCAN.stream.getVideoTracks()[0]); blob = await ic2.takePhoto(); } } catch { blob = null; }
+  const c = document.createElement('canvas');
+  if (blob) { const im = new Image(); im.src = URL.createObjectURL(blob); await im.decode(); const sc = Math.min(1, 2600 / Math.max(im.width, im.height)); c.width = im.width * sc; c.height = im.height * sc; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(im.src); }
+  else { c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); }
+  const f = $('#scanFlash'); if (f) { f.innerHTML = ''; f.classList.add('on', 'snap'); setTimeout(() => f.classList.remove('on', 'snap'), 180); }
+  const rd = OMR.read(c, sheetGeom(a), 1400), cc = rd ? codeCheck(g, a, rd) : null, ok = !!(rd && cc.ok);
+  if (ok) beepOk(); else beepWarn();
+  const big = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88)), t = document.createElement('canvas'); t.width = 90; t.height = Math.round(90 * c.height / c.width); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+  const thumb = await new Promise(r => t.toBlob(r, 'image/jpeg', 0.7));
+  await loadShots(g, a); SHOTS.list.push({ blob: big, thumb, ok, why: rd ? (cc.ok ? '' : cc.why) : 'Corners not found' }); saveShots();
+  const st = $('#scanState'); if (st) st.textContent = ok ? `Photo ${SHOTS.list.length} ✓ · next sheet` : (rd ? '⛔ ' + cc.why : '✗ Corners not found: take it again');
+  drawShots(g, a);
+}
 function stopCamera() { if (SCAN && SCAN.timer) clearInterval(SCAN.timer); if (SCAN && SCAN.stream) SCAN.stream.getTracks().forEach(t => t.stop()); }
 async function scanFiles(g, a, files) {
-  SCAN = SCAN || { g: g.id, a: a.type }; SCAN.g = g.id; SCAN.a = a.type; SCAN.pending = []; SCAN.photos = true; const geo = sheetGeom(a); let ok = 0; const bad = [];
+  SCAN = SCAN || { g: g.id, a: a.type }; SCAN.g = g.id; SCAN.a = a.type; SCAN.pending = []; SCAN.photos = true; const geo = sheetGeom(a); let ok = 0; const bad = [], wrong = [];
   for (const f of files) {
     const im = new Image(); im.src = URL.createObjectURL(f); try { await im.decode(); } catch { bad.push(f.name); continue; }
-    const rd = OMR.read(im, geo, 2200); URL.revokeObjectURL(im.src); if (!rd) { bad.push(f.name); continue; }
+    const rd = OMR.read(im, geo, 2200); URL.revokeObjectURL(im.src); if (!rd) { bad.push(f.name || 'photo ' + (bad.length + ok + 1)); continue; }
+    const cc = codeCheck(g, a, rd); if (!cc.ok) { wrong.push(cc.why); continue; }
     if (isClean(g, a, rd)) { SCAN.rd = rd; scanDone(g, a, saveScan(g, a, rd)); ok++; if (files.length === 1) { showScanResult(g, a, rd, true); if (rd.blanks || rd.multis) beepWarn(); else beepOk(); } } else SCAN.pending.push(rd);
   }
-  toast(`${ok} sheet(s) saved${SCAN.pending.length ? ` · ${SCAN.pending.length} need(s) you` : ''}${bad.length ? ` · not readable: ${bad.join(', ')}` : ''}`);
+  toast(`${ok} sheet(s) saved${SCAN.pending.length ? ` · ${SCAN.pending.length} need(s) you` : ''}${bad.length ? ` · not readable: ${bad.join(', ')}` : ''}${wrong.length ? ` · refused (other test): ${wrong.length}` : ''}`);
+  if (wrong.length) { beepWarn(); const h = $('#scanLog'); if (h) h.insertAdjacentHTML('afterbegin', `<div class="scanalert">${ic('alert-triangle')} ${wrong.length} sheet(s) refused: ${esc([...new Set(wrong)].join(' · '))}</div>`); }
   nextPending(g, a);
 }
 
@@ -219,9 +258,15 @@ document.addEventListener('click', e => {
   try {
     if (act === 'mkpaper') { if (a.online && (a.online.open || roster(g).some(st => ((g.marks || {})[st.id] || {})[markKey(a.type) + 'Online']))) return toast('Locked: this test already has online results (or is running). Delete them first to make a new paper.'); if (a.paper && !confirm('Make a new paper? Versions A/B and the keys change (sheets already scanned keep their marks).')) return; const p = buildPaper(g, a, Date.now() % 1e9); queue({ type: 'set', path: aPath(g, a, 'paper'), value: p }); return toast('Paper ready: versions A and B'); }
     if (act === 'scancam') return startCamera(g, a);
+    if (act === 'scanseries') return startCamera(g, a, true);
+    if (act === 'scanshot') return takeShot(g, a);
+    if (act === 'shotdel') { if (SHOTS) { SHOTS.list.splice(+b.dataset.i, 1); saveShots(); const G = groupById(SCAN ? SCAN.g : ''), A = G && G.assessments.find(x => x.type === SCAN.a); if (G) drawShots(G, A); } return; }
+    if (act === 'shotclear') { if (SHOTS && confirm(`Remove the ${SHOTS.list.length} photos?`)) { SHOTS.list = []; saveShots(); const h = $('#scanShots'); if (h) h.innerHTML = ''; } return; }
+    if (act === 'scanmarkall') { (async () => { await loadShots(g, a); const L = SHOTS.list.filter(x => x.ok); if (!L.length) return toast('No good photo to mark'); stopCamera(); const sh = $('#scanShutter'); if (sh) sh.hidden = true; toast(`Marking ${L.length} sheets…`);
+      await scanFiles(g, a, L.map((x, i) => Object.assign(x.blob, { name: 'photo ' + (i + 1) }))); SHOTS.list = SHOTS.list.filter(x => !x.ok); saveShots(); drawShots(g, a); })(); return; }
     if (act === 'scansnap') { const v = $('#scanVideo'); if (!SCAN || !SCAN.stream || !v || !v.videoWidth) return toast('Start the camera first'); const rd = OMR.read(v, sheetGeom(a), 2200); if (!rd) return toast('The 4 corner squares are not all visible: move back a little'); SCAN.paused = true; SCAN.last = rd.num + '|snap'; SCAN.lastNum = rd.num; return handleReading(g, a, rd); }
     if (act === 'share-key') return shareText(b.dataset.k);
-    if (act === 'scanfix') { SCAN.override[+b.dataset.q] = +b.dataset.v; const G = groupById(SCAN.g); return showScanResult(G, G.assessments.find(x => x.type === SCAN.a), SCAN.rd, false); }
+    if (act === 'scanfix') { if (b.dataset.q === 'ver') SCAN.override.ver = +b.dataset.v; else SCAN.override[+b.dataset.q] = +b.dataset.v; const G = groupById(SCAN.g); return showScanResult(G, G.assessments.find(x => x.type === SCAN.a), SCAN.rd, false); }
     if (act === 'scansave') { const w = $('#scanW'); if (w && w.value !== '') SCAN.override.w = Math.min(+w.max, Math.max(0, +w.value)); const who = $('#scanWho'); if (who) { SCAN.rd.num = +who.value; } const s = saveScan(g, a, SCAN.rd, SCAN.override); if (s && s.sid) { toast(`Saved · ${student(g, s.sid).name} · ${fmtPts(s.total)}`); scanDone(g, a, s); if (!nextPending(g, a)) { showScanResult(g, a, SCAN.rd, true); resumeCamera(1200); } } return; }
     if (act === 'scankeep') { toast('Old mark kept'); $('#scanResult').innerHTML = ''; const G = groupById(SCAN.g), A = G.assessments.find(x => x.type === SCAN.a); if (!nextPending(G, A)) resumeCamera(600); return; }
     if (act === 'scannext') { $('#scanResult').innerHTML = ''; if (SCAN && SCAN.pending && SCAN.pending.length) { const G = groupById(SCAN.g); return nextPending(G, G.assessments.find(x => x.type === SCAN.a)); } if (SCAN) { SCAN.paused = false; SCAN.override = {}; } const st = $('#scanState'); if (st) st.textContent = 'Looking for the 4 corner squares…'; return; }

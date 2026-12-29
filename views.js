@@ -97,7 +97,7 @@ function readyTags(g, s) { // what is ready for this session: lesson plan, deck,
   const P = s.prep || {}, plan = (P.parts || []).length || (P.intro || []).length, prep = s.prepPack, st = roster(g), pd = prep ? Object.keys(((g.prepSubs || {})[s.n]) || {}).length : 0;
   return (plan && !s.doneDate ? `<i class="${s.draft ? 'draft' : 'ok'}">${s.draft ? '✎ Draft' : '✓ Final'}</i>` : '') + [[plan, 'Lesson plan'], [s.lessonUrl || s.lessonFileId, 'Slides'], [s.check, 'Objective check']].map(([ok, l]) => `<i class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${l}</i>`).join('') + (prep ? `<i class="ok">Prep pack ${pd}/${st.length}</i>` : '');
 }
-const NEW_TEXT = 'Scanner: take a photo of each sheet (or many photos at once), blank and multiple answers counted wrong with an alert, light or half-filled circles read better, a hidden corner is rebuilt, close-ups when something is unclear.';
+const NEW_TEXT = 'Scanner: Photo series (photograph every sheet, then Mark all), sheets of another test are refused (new sheets carry a test code), alert when the version A/B is not filled, blanks and multiple answers counted wrong with an alert, close-ups when something is unclear.';
 function vHome() {
   const t = today(), nx = nextSession(), todayS = nx.filter(x => x.s.plannedDate === t), focus = todayS.length ? todayS : nx.filter(x => x.s.plannedDate === (nx[0] && nx[0].s.plannedDate));
   const lh = lastHeld(), att = lh ? sessionAttendance(lh.g, lh.s) : null, bd = briefDone();
@@ -545,7 +545,7 @@ function render() {
     [/^#\/caneva\/([^/]+)\/([^/]+)\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'tests'; return g && vCaneva(g, g.assessments.find(x => x.type === m[2]), m[3]); }],
     [/^#\/exam\/([^/]+)\/([^/]+)\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'tests'; return g && vExam(g, g.assessments.find(x => x.type === m[2]), m[3]); }],
     [/^#\/sheets\/([^/]+)\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'tests'; return g && vSheets(g, g.assessments.find(x => x.type === m[2])); }],
-    [/^#\/scan\/([^/]+)\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'tests'; return g && vScan(g, g.assessments.find(x => x.type === m[2])); }],
+    [/^#\/scan\/([^/]+)\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'tests'; const a = g && g.assessments.find(x => x.type === m[2]); if (a) setTimeout(() => drawShots(g, a), 30); return g && vScan(g, a); }],
     [/^#\/corrected\/([^/]+)\/([^/]+)(?:\/(.+))?/, m => { const g = groupById(m[1]); cur = 'tests'; return g && vCorrected(g, g.assessments.find(x => x.type === m[2]), m[3] && decodeURIComponent(m[3])); }],
     [/^#\/report\/week(?:\/([\d-]+))?/, m => { cur = 'admin'; return vReportWeek(m[1]); }],
     [/^#\/homework\/([^/]+)\/(\d+)/, m => { const g = groupById(m[1]); cur = 'groups'; return g && vHomework(g, +m[2]); }],
