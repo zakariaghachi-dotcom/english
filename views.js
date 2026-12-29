@@ -97,7 +97,7 @@ function readyTags(g, s) { // what is ready for this session: lesson plan, deck,
   const P = s.prep || {}, plan = (P.parts || []).length || (P.intro || []).length, prep = s.prepPack, st = roster(g), pd = prep ? Object.keys(((g.prepSubs || {})[s.n]) || {}).length : 0;
   return (plan && !s.doneDate ? `<i class="${s.draft ? 'draft' : 'ok'}">${s.draft ? '✎ Draft' : '✓ Final'}</i>` : '') + [[plan, 'Lesson plan'], [s.lessonUrl || s.lessonFileId, 'Slides'], [s.check, 'Objective check']].map(([ok, l]) => `<i class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${l}</i>`).join('') + (prep ? `<i class="ok">Prep pack ${pd}/${st.length}</i>` : '');
 }
-const NEW_TEXT = 'New desktop dashboard (week, today, groups), lesson animations (Settings › Lesson animations), timetable check for clashes, “Lesson plans of the week” PDF, Week 1 for all new groups, draft and final lessons, more offline storage.';
+const NEW_TEXT = 'Scanner: take a photo of each sheet (or many photos at once), blank and multiple answers counted wrong with an alert, light or half-filled circles read better, a hidden corner is rebuilt, close-ups when something is unclear.';
 function vHome() {
   const t = today(), nx = nextSession(), todayS = nx.filter(x => x.s.plannedDate === t), focus = todayS.length ? todayS : nx.filter(x => x.s.plannedDate === (nx[0] && nx[0].s.plannedDate));
   const lh = lastHeld(), att = lh ? sessionAttendance(lh.g, lh.s) : null, bd = briefDone();

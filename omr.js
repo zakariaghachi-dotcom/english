@@ -135,13 +135,13 @@ const OMR = (() => {
     const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(src, 0, 0, w, h);
     const d = ctx.getImageData(0, 0, w, h).data, g = new Float32Array(w * h);
     for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];
-    return { g, w, h };
+    return { g, w, h, c };
   }
-  function findMarks(img) {
+  function findMarks(img, th) {
     const { g, w, h } = img, I = new Float64Array((w + 1) * (h + 1));
     for (let y = 0; y < h; y++) { let s = 0; for (let x = 0; x < w; x++) { s += g[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + s; } }
     const R = Math.max(15, Math.round(Math.min(w, h) / 14)), mean = (x, y) => { const xa = Math.max(0, x - R), ya = Math.max(0, y - R), xb = Math.min(w, x + R + 1), yb = Math.min(h, y + R + 1); return (I[yb * (w + 1) + xb] - I[ya * (w + 1) + xb] - I[yb * (w + 1) + xa] + I[ya * (w + 1) + xa]) / ((xb - xa) * (yb - ya)); };
-    const dark = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = g[y * w + x]; dark[y * w + x] = v < 0.5 * mean(x, y) && v < 130 ? 1 : 0; }
+    const dark = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = g[y * w + x]; dark[y * w + x] = v < (th || 0.5) * mean(x, y) && v < (th ? 150 : 130) ? 1 : 0; }
     const seen = new Uint8Array(w * h), comps = [], st = [], minA = (Math.min(w, h) * 0.012) ** 2, maxA = (Math.min(w, h) * 0.09) ** 2;
     for (let i = 0; i < w * h; i++) {
       if (!dark[i] || seen[i]) continue; let n = 0, sx = 0, sy = 0, a = [1e9, 0], b = [-1e9, 0], c = [-1e9, 0], d = [1e9, 0]; st.length = 0; st.push(i); seen[i] = 1;
@@ -153,13 +153,25 @@ const OMR = (() => {
       if (n < minA || n > maxA) continue;
       const quad = [p1, p3, p2, p4], qa = Math.abs(quad.reduce((s, p, j) => { const q = quad[(j + 1) % 4]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
       const ratio = n / Math.max(1, qa), side1 = Math.hypot(p3[0] - p1[0], p3[1] - p1[1]), side2 = Math.hypot(p4[0] - p1[0], p4[1] - p1[1]);
-      if (ratio > 0.82 && ratio < 1.4 && side1 / side2 > 0.55 && side1 / side2 < 1.8) comps.push({ x: sx / n, y: sy / n, n });
+      if (ratio > 0.82 && ratio < 1.4 && side1 / side2 > 0.55 && side1 / side2 < 1.8) comps.push({ x: sx / n, y: sy / n, n, sq: side1 / side2 > 0.72 && side1 / side2 < 1.39 });
     }
-    if (comps.length < 4) return null;
-    const cand = comps;
+    if (comps.length < 3) return null;
+    // the 4 corner squares are the biggest square blobs: drop the small ones (ID squares, letters, dots)
+    const sqs = comps.filter(c => c.sq), big = sqs.length ? Math.max(...sqs.map(c => c.n)) : 0, cand = big ? sqs.filter(c => c.n >= big * 0.4) : comps;
+    if (cand.length < 3) return null;
     const pick = f => cand.reduce((m, c) => f(c) > f(m) ? c : m);
-    const tl = pick(c => -(c.x + c.y)), br = pick(c => c.x + c.y), tr = pick(c => c.x - c.y), bl = pick(c => c.y - c.x);
-    if (new Set([tl, br, tr, bl]).size < 4) return null;
+    let tl = pick(c => -(c.x + c.y)), br = pick(c => c.x + c.y), tr = pick(c => c.x - c.y), bl = pick(c => c.y - c.x);
+    // the four corners must make a near-rectangle; if one is wrong or hidden (finger, shadow, a filled circle near the edge), rebuild it from the other three
+    const cosAt = (p, a, b) => { const ux = a.x - p.x, uy = a.y - p.y, vx = b.x - p.x, vy = b.y - p.y; return Math.abs(ux * vx + uy * vy) / (Math.hypot(ux, uy) * Math.hypot(vx, vy) || 1); };
+    const square4 = () => new Set([tl, tr, bl, br]).size === 4 && Math.max(cosAt(tl, tr, bl), cosAt(tr, tl, br), cosAt(br, tr, bl), cosAt(bl, tl, br)) < 0.22;
+    if (!square4()) {
+      const opts = [['tl', tr, bl, br, cosAt(br, tr, bl)], ['tr', tl, br, bl, cosAt(bl, tl, br)], ['bl', tl, br, tr, cosAt(tr, tl, br)], ['br', tr, bl, tl, cosAt(tl, tr, bl)]]
+        .filter(o => new Set([o[1], o[2], o[3]]).size === 3).sort((a, b) => a[4] - b[4]);
+      if (!opts.length || opts[0][4] > 0.2) return null;
+      const [k, A, B, C] = opts[0], miss = { x: A.x + B.x - C.x, y: A.y + B.y - C.y, n: C.n };   // the missing corner = sum of its two neighbours - the opposite one
+      if (miss.x < -w * 0.15 || miss.x > w * 1.15 || miss.y < -h * 0.15 || miss.y > h * 1.15) return null;
+      if (k === 'tl') tl = miss; else if (k === 'tr') tr = miss; else if (k === 'bl') bl = miss; else br = miss;
+    }
     // sanity: proportions of an A4 page
     const wTop = Math.hypot(tr.x - tl.x, tr.y - tl.y), hLeft = Math.hypot(bl.x - tl.x, bl.y - tl.y), ratio = hLeft / wTop;
     if (ratio < 1.2 || ratio > 2.0 || wTop < w * 0.25) return null;
@@ -171,42 +183,63 @@ const OMR = (() => {
     let si = 0, ni = 0, so = 0, no = 0; const R2 = rp * 1.9;
     for (let y = Math.floor(cy - R2); y <= cy + R2; y++) for (let x = Math.floor(cx - R2); x <= cx + R2; x++) {
       if (x < 0 || y < 0 || x >= w || y >= h) continue; const d = Math.hypot(x - cx, y - cy), v = g[y * w + x];
-      if (d <= rp * (scale || 0.62)) { si += v; ni++; } else if (d >= rp * 1.35 && d <= rp * 1.85) { so += v; no++; }
+      if (d <= rp * (scale || 0.72)) { si += v; ni++; } else if (d >= rp * 1.35 && d <= rp * 1.85) { so += v; no++; }
     }
     if (!ni || !no) return 0; const white = Math.max(60, so / no); return Math.max(0, Math.min(1, 1 - (si / ni) / white));
   }
   const FILL = 0.42, DOUBT = 0.24;
-  function choose(ds) { // -> {a: index | -1 none | [i,j] multiple, doubt}
+  /* thresholds measured on each sheet: light pens, half-filled circles and dark photos all work.
+     base = an empty circle on THIS sheet (with its printed letter); full = a typical filled circle on THIS sheet. */
+  function calibrate(all) {
+    const v = all.flat().slice().sort((a, b) => a - b); if (!v.length) return { fill: FILL, doubt: DOUBT, base: 0 };
+    const base = v[Math.floor(v.length * 0.35)], maxs = all.map(ds => Math.max(...ds)).filter(m => m > base + 0.12).sort((a, b) => a - b);
+    const full = maxs.length ? maxs[Math.floor(maxs.length / 2)] : base + 0.5, span = Math.max(0.2, full - base);
+    return { base, full, fill: Math.min(FILL, Math.max(base + 0.1, base + 0.42 * span)), doubt: Math.min(DOUBT, Math.max(base + 0.06, base + 0.22 * span)) };
+  }
+  // -> {a: index | -1 blank | [i,j] several marked, doubt, multi}. Several marked = wrong (rule of the test): no question asked.
+  function choose(ds, T) {
+    T = T || { fill: FILL, doubt: DOUBT };
     const idx = ds.map((d, i) => [d, i]).sort((a, b) => b[0] - a[0]), [d1, i1] = idx[0], d2 = idx[1] ? idx[1][0] : 0;
-    if (d1 < DOUBT) return { a: -1, doubt: false };
-    if (d1 < FILL) return { a: i1, doubt: true };
-    if (d2 >= FILL && d2 > d1 * 0.7) return { a: idx.filter(x => x[0] >= FILL).map(x => x[1]), doubt: true };
-    return { a: i1, doubt: d2 >= DOUBT && d2 > d1 * 0.6 };
+    if (d1 < T.doubt) return { a: -1, doubt: false };
+    const marked = idx.filter(x => x[0] >= T.fill * 0.85 && x[0] >= d1 * 0.6);
+    if (marked.length > 1) return { a: marked.map(x => x[1]).sort(), doubt: false, multi: true };
+    if (d1 < T.fill) return { a: i1, doubt: true };
+    return { a: i1, doubt: d2 >= T.doubt && d2 > d1 * 0.55 };
   }
   /* read one image (video frame, img or canvas) -> raw reading or null */
-  function read(src, g) {
-    const img = grayFrom(src), m = findMarks(img); if (!m) return null;
+  function read(src, g, maxDim) {
+    const img = grayFrom(src, maxDim || 1600); let m = findMarks(img); if (!m) m = findMarks(img, 0.62); if (!m) return null;
     const map = homography(MARKS, m);
-    const qs = g.qs.map(q => { const ds = q.b.map(b => darkness(img, map, b)); return { ...choose(ds), ds }; });
-    const bitsD = g.bits.map(b => darkness(img, map, { x: b.x, y: b.y, r: b.s / 2 }, 0.55));
-    const bitsOn = bitsD.filter(d => d > 0.5).length, no = parseInt(bitsD.map(d => d > 0.5 ? 1 : 0).join(''), 2);
+    const raw = g.qs.map(q => q.b.map(b => darkness(img, map, b))), T = calibrate(raw);
+    const qs = raw.map(ds => ({ ...choose(ds, T), ds }));
+    // trainee number: 8 printed squares (black = 1); threshold halfway between the lightest and darkest square of this sheet
+    const bitsD = g.bits.map(b => darkness(img, map, { x: b.x, y: b.y, r: b.s / 2 }, 0.55)), hi = Math.max(...bitsD), lo = Math.min(...bitsD), cut = hi - lo > 0.3 ? (hi + lo) / 2 : 0.5;
+    const bitsOn = bitsD.filter(d => d > cut).length, no = parseInt(bitsD.map(d => d > cut ? 1 : 0).join(''), 2);
     let num = null, numDoubt = false;
-    if (bitsOn && Math.min(...bitsD.filter(d => d > 0.5)) > 0.5 && bitsD.every(d => d > 0.5 || d < 0.3)) num = no;
-    else { const t = choose(g.tens.map(b => darkness(img, map, b))), u = choose(g.units.map(b => darkness(img, map, b)));
+    if (bitsOn && hi - lo > 0.3 && bitsD.every(d => Math.abs(d - cut) > (hi - lo) * 0.18)) num = no;
+    else { const t = choose(g.tens.map(b => darkness(img, map, b)), T), u = choose(g.units.map(b => darkness(img, map, b)), T);
       if (typeof t.a === 'number' && t.a >= 0 && typeof u.a === 'number' && u.a >= 0) { num = t.a * 10 + u.a; numDoubt = t.doubt || u.doubt; } }
-    const v = choose(g.ver.map(b => darkness(img, map, b)));
+    const v = choose(g.ver.map(b => darkness(img, map, b)), T);
     let w = null, wDoubt = false;
-    if (g.wr) { const whole = g.wr.b.filter(b => !b.half), c = choose(whole.map(b => darkness(img, map, b))), half = darkness(img, map, g.wr.b.find(b => b.half));
-      if (typeof c.a === 'number' && c.a >= 0) { w = whole[c.a].v + (half >= FILL ? 0.5 : 0); wDoubt = c.doubt || (half >= DOUBT && half < FILL); } else if (Array.isArray(c.a)) wDoubt = true; }
-    return { marks: m, qs, num, numDoubt, ver: typeof v.a === 'number' && v.a >= 0 ? v.a : null, verDoubt: v.doubt || Array.isArray(v.a), w, wDoubt, size: [img.w, img.h] };
+    if (g.wr) { const whole = g.wr.b.filter(b => !b.half), c = choose(whole.map(b => darkness(img, map, b)), T), half = darkness(img, map, g.wr.b.find(b => b.half));
+      if (typeof c.a === 'number' && c.a >= 0) { w = whole[c.a].v + (half >= T.fill ? 0.5 : 0); wDoubt = c.doubt || (half >= T.doubt && half < T.fill); } else if (Array.isArray(c.a)) wDoubt = true; }
+    const blanks = qs.filter(q => q.a === -1).length, multis = qs.filter(q => q.multi).length;
+    return { marks: m, qs, num, numDoubt, ver: typeof v.a === 'number' && v.a >= 0 ? v.a : null, verDoubt: v.doubt || Array.isArray(v.a), w, wDoubt, size: [img.w, img.h], blanks, multis, T, view: { c: img.c, map } };
+  }
+  /* close-up of a part of the sheet (mm box) from the image that was read: doubtful answers, unreadable trainee */
+  function crop(rd, x, y, w, h, outW) {
+    if (!rd || !rd.view) return null; const { c, map } = rd.view, P = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(([a, b]) => map(a, b));
+    const X0 = Math.max(0, Math.min(...P.map(p => p[0]))), Y0 = Math.max(0, Math.min(...P.map(p => p[1]))), X1 = Math.min(c.width, Math.max(...P.map(p => p[0]))), Y1 = Math.min(c.height, Math.max(...P.map(p => p[1])));
+    if (X1 - X0 < 4 || Y1 - Y0 < 4) return null; const o = document.createElement('canvas'), sc = (outW || 320) / (X1 - X0); o.width = Math.round((X1 - X0) * sc); o.height = Math.round((Y1 - Y0) * sc);
+    o.getContext('2d').drawImage(c, X0, Y0, X1 - X0, Y1 - Y0, 0, 0, o.width, o.height); return o;
   }
   /* mark a reading against the keys: keys = {A: [idx...], B: [...]} */
   function score(rd, keys, plan, sections, override) {
     const v = rd.ver == null ? 0 : rd.ver, key = keys[v === 1 ? 'B' : 'A'] || keys.A, qs = [];
     let right = 0;
-    rd.qs.forEach((q, i) => { const a = override && override[i] !== undefined ? override[i] : q.a, ok = typeof a === 'number' && a === key[i]; if (ok) right++; qs.push({ a, key: key[i], ok, doubt: q.doubt && !(override && override[i] !== undefined) && key[i] >= 0, nokey: key[i] < 0 }); });
+    rd.qs.forEach((q, i) => { const a = override && override[i] !== undefined ? override[i] : q.a, ok = typeof a === 'number' && a >= 0 && a === key[i]; if (ok) right++; qs.push({ a, key: key[i], ok, multi: Array.isArray(a), blank: a === -1, doubt: q.doubt && !(override && override[i] !== undefined) && key[i] >= 0, nokey: key[i] < 0 }); });
     const mcq = right * plan.pts, w = override && override.w !== undefined ? override.w : rd.w, total = mcq + (plan.writing ? (w || 0) : 0);
     return { qs, right, mcq, w, total, ver: v };
   }
-  return { geom, svg, read, score, planOf, nQ, maxOf, DEFAULT_PLAN, SKILL_NAME, MARKS };
+  return { geom, svg, read, crop, score, planOf, nQ, maxOf, DEFAULT_PLAN, SKILL_NAME, MARKS };
 })();
