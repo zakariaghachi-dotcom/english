@@ -58,7 +58,7 @@ const optTxt = (q, j) => q.item && q.item.o ? (q.item.fixed ? ['True', 'False', 
 function resultsCard(g, a) {
   const S = examStats(g, a); if (!S.n) return '';
   return card(`${ic('chart-line')} Results`, `<div class="row2"><span>Average</span><b>${r1(S.avg)} / ${S.max}</b></div><div class="row2"><span>Passed</span><b>${S.pass}/${S.n}</b></div>${S.absent.length ? `<div class="row2"><span>Absent</span><b>${S.absent.length}</b></div>` : ''}
-    <div class="actions"><a class="btn primary" href="#/analysis/${g.id}/${a.type}">${ic('chart-line')} Results analysis</a><a class="btn" href="#/report/analysis/${g.id}/${a.type}">${ic('file-text')} Rapport (FR)</a></div>`);
+    <div class="actions"><a class="btn primary" href="#/analysis/${g.id}/${a.type}">${ic('chart-line')} Results analysis</a><a class="btn" href="#/report/analysis/${g.id}/${a.type}">${ic('file-text')} Analysis report (for the DP)</a></div>`);
 }
 
 /* ---------- analysis screen ---------- */
