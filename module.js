@@ -105,7 +105,7 @@ document.addEventListener('click', e => {
 
 /* Alumni index: when a module closes, each trainee's record is kept by CEF, so a returning trainee (year 2 or 3) is recognised in a new group. */
 function alumniRec(g, s) { const k = (g.marks || {})[s.id] || {}, cc = [k.cc1, k.cc2].filter(v => v != null && v !== ''), ca = cc.length ? cc.reduce((a, b) => a + +b, 0) / cc.length : null, ef = k.efm != null && k.efm !== '' ? +k.efm : null;
-  return { group: g.code, filiere: g.filiere || '', niveau: g.niveau || '', module: g.module || '', year: g.annee || '', end: today(), level: k.level || '', avg: ca != null && ef != null ? Math.round((ca + ef / 2) / 2 * 100) / 100 : null, absences: absCount(g, s.id), comment: ((g.comments || {})[s.id]) || '' }; }
+  return { group: g.code, filiere: g.filiere || '', niveau: g.niveau || '', module: g.module || '', year: g.annee || '', end: today(), level: k.level || '', avg: modAvg(g, s.id) == null ? null : Math.round(modAvg(g, s.id) * 100) / 100, absences: absCount(g, s.id), comment: ((g.comments || {})[s.id]) || '' }; }
 function saveAlumni(g) {
   for (const s of roster(g).filter(x => x.cef && !x.demo)) queue({ type: 'upsert', path: ['alumni'], match: { cef: s.cef }, value: { cef: s.cef, name: s.name, records: ((DATA.alumni || []).find(a => a.cef === s.cef) || { records: [] }).records.filter(r => r.group !== g.code).concat([alumniRec(g, s)]) } });
 }

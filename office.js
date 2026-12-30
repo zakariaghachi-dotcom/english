@@ -5,11 +5,15 @@
 const norm20 = (v, d) => v == null || v === '' ? null : +v / d;
 function marks20(g, sid) { const m = (g.marks || {})[sid] || {}; return [norm20(m.cc1, 1), norm20(m.cc2, 1), norm20(m.efm, 2)].filter(x => x != null); }
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+/* official OFPPT module mark (PV de fin de module): a = average of the CCs /20, b = EFM /40, module mark /20 = (a + b) / 3 */
+function ccMean20(g, sid) { const m = (g.marks || {})[sid] || {}, c = [m.cc1, m.cc2].filter(v => v != null && v !== '' && !isNaN(+v)).map(Number); return c.length ? c.reduce((x, y) => x + y, 0) / c.length : null; }
+function modAvg(g, sid) { const m = (g.marks || {})[sid] || {}, a = ccMean20(g, sid), b = m.efm != null && m.efm !== '' && !isNaN(+m.efm) ? +m.efm : null; if (a == null && b == null) return null; if (b == null) return a; if (a == null) return b / 2; return (a + b) / 3; }
+const r2 = v => v == null ? '' : Math.round(v * 100) / 100;
 function hwRate(g, sid) { const ss = g.sessions.filter(s => s.hw && (s.hw.open === false || (s.hw.due && today() > s.hw.due))); if (!ss.length) return null; return ss.filter(s => ((g.hwSubs || {})[s.n] || {})[sid]).length / ss.length; }
 
 /* ---------- early warning ---------- */
 function riskOf(g, s) {
-  const a = absCount(g, s.id), m = marks20(g, s.id), av = avg(m), hr = hwRate(g, s.id), p = (g.participation || {})[s.id] || 0, why = []; let score = 0;
+  const a = absCount(g, s.id), m = marks20(g, s.id), av = modAvg(g, s.id), hr = hwRate(g, s.id), p = (g.participation || {})[s.id] || 0, why = []; let score = 0;
   if (a >= 2) { score += a * 12; why.push(`${a} absences`); }
   if (av != null && av < 10) { score += (10 - av) * 6; why.push(`average ${av.toFixed(1)}/20`); }
   if (m.length >= 2 && m[m.length - 2] - m[m.length - 1] >= 2) { score += 15; why.push('marks falling'); }
@@ -96,7 +100,7 @@ function vYear() {
 
 /* ---------- trainer's comments (English) ---------- */
 function apprAuto(g, s) {
-  const m = marks20(g, s.id), av = avg(m), a = absCount(g, s.id), p = (g.participation || {})[s.id] || 0, hr = hwRate(g, s.id), drop = m.length >= 2 && m[m.length - 2] - m[m.length - 1] >= 2, rise = m.length >= 2 && m[m.length - 1] - m[m.length - 2] >= 2;
+  const m = marks20(g, s.id), av = modAvg(g, s.id), a = absCount(g, s.id), p = (g.participation || {})[s.id] || 0, hr = hwRate(g, s.id), drop = m.length >= 2 && m[m.length - 2] - m[m.length - 1] >= 2, rise = m.length >= 2 && m[m.length - 1] - m[m.length - 2] >= 2;
   let t = av == null ? 'Results still to come.' : av >= 16 ? 'Excellent work, the skills of the module are very well mastered.' : av >= 14 ? 'Very good work, solid results.' : av >= 12 ? 'Good work overall.' : av >= 10 ? 'Average results: what was learnt still needs to be consolidated.' : 'Results are not sufficient: regular work is needed.';
   if (rise) t += ' Clear progress.'; if (drop) t += ' Results are going down: to watch.';
   t += p >= 3 ? ' Takes an active part in class.' : p < 0 ? ' Should take a more active part in class.' : '';
@@ -108,7 +112,7 @@ function vAppr(g) {
   const A = g.appr || {};
   return `${back('#/group/' + g.id, g.code)}${head(`${esc(g.code)} · for the marks sheet and the trainer's pedagogical folder`, 'Trainer comments')}
   <div class="actions"><button class="primary" data-act="apprsave" data-g="${esc(g.id)}">${ic('check')} Save all</button><button data-act="apprgen" data-g="${esc(g.id)}">${ic('sparkles')} Write them again from the data</button><button data-act="ask" data-g="${esc(g.id)}" data-t="${esc(`${g.code}: improve the French appréciations of the trainees (personal, precise, 1–2 sentences each)`)}">${ic('send')} Improve by Claude</button><a class="btn" href="#/cards/${g.id}">${ic('printer')} Report cards</a></div>
-  ${card('', `<div class="apprl">${roster(g).map((s, i) => `<div class="appr"><div><b>${i + 1}. ${esc(s.name)}</b><span class="sub"> · ${(() => { const m = marks20(g, s.id); return m.length ? 'moy. ' + avg(m).toFixed(1) : 'no mark'; })()} · ${absCount(g, s.id)} abs.</span></div><textarea data-appr="${esc(s.id)}" rows="2">${esc(A[s.id] || apprAuto(g, s))}</textarea></div>`).join('')}</div>`)}`;
+  ${card('', `<div class="apprl">${roster(g).map((s, i) => `<div class="appr"><div><b>${i + 1}. ${esc(s.name)}</b><span class="sub"> · ${(() => { const m = marks20(g, s.id); return m.length ? 'average ' + modAvg(g, s.id).toFixed(1) : 'no mark'; })()} · ${absCount(g, s.id)} abs.</span></div><textarea data-appr="${esc(s.id)}" rows="2">${esc(A[s.id] || apprAuto(g, s))}</textarea></div>`).join('')}</div>`)}`;
 }
 
 /* ---------- report cards (French, signed) ---------- */
@@ -117,7 +121,7 @@ function reportCard(g, s) {
   const hwDone = g.sessions.filter(x => ((g.hwSubs || {})[x.n] || {})[s.id]).length, hwAll = g.sessions.filter(x => x.hw).length;
   return `<section class="page">${docHead(`TRAINEE REPORT CARD`, `${g.module} · ${g.filiere}`, g)}
     <table class="ft hd"><tr><td><b>Trainee:</b> ${esc(s.name)}</td><td><b>CEF:</b> ${esc(s.cef || '—')}</td><td><b>Group:</b> ${esc(g.code)}</td><td><b>Date:</b> ${esc(fmtS(today()))}</td></tr></table>
-    <h3>Assessments</h3><div class="tbl"><table class="ft"><tr><th>Diagnostic /50</th><th>CC1 /20</th><th>CC2 /20</th><th>EFM /40</th><th>Average /20</th></tr><tr><td>${esc(m.diag ?? '—')}</td><td>${m.cc1Abs ? 'Absent' : esc(m.cc1 ?? '—')}</td><td>${m.cc2Abs ? 'Absent' : esc(m.cc2 ?? '—')}</td><td>${m.efmAbs ? 'Absent' : esc(m.efm ?? '—')}</td><td><b>${ms.length ? avg(ms).toFixed(2) : '—'}</b></td></tr></table></div>
+    <h3>Assessments</h3><div class="tbl"><table class="ft"><tr><th>Diagnostic /50</th><th>CC1 /20</th><th>CC2 /20</th><th>EFM /40</th><th>Average /20</th></tr><tr><td>${esc(m.diag ?? '—')}</td><td>${m.cc1Abs ? 'Absent' : esc(m.cc1 ?? '—')}</td><td>${m.cc2Abs ? 'Absent' : esc(m.cc2 ?? '—')}</td><td>${m.efmAbs ? 'Absent' : esc(m.efm ?? '—')}</td><td><b>${ms.length ? modAvg(g, s.id).toFixed(2) : '—'}</b></td></tr></table></div>
     <h3>Attendance and work</h3><div class="tbl"><table class="ft"><tr><th>Sessions attended</th><th>Absences</th><th>Participation</th><th>Online homework</th></tr><tr><td>${held - a} / ${held}</td><td>${a}</td><td>${p > 0 ? '+' : ''}${p}</td><td>${hwAll ? `${hwDone} / ${hwAll}` : '—'}${hr != null ? ` (${Math.round(hr * 100)} %)` : ''}</td></tr></table></div>
     <h3>Trainer's comment</h3><p class="apprtext">${esc(ap)}</p>
     <div class="fsign"><div class="sign">Seen by the DP: ______________________</div>${trainerSign()}</div></section>`;
@@ -172,12 +176,12 @@ function xls(name, sheets) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; document.body.appendChild(a); a.click(); a.remove();
 }
 const num = v => v == null || v === '' ? '' : +v;
-function exportNotes(g) { xls(`Marks - ${g.code}`, [[g.code, [['N°', 'CEF', 'Surname', 'First name', 'Diagnostic /50', 'CC1 /20', 'CC2 /20', 'EFM /40', 'Average /20', 'Comment']].concat(roster(g).map((s, i) => { const m = (g.marks || {})[s.id] || {}, ms = marks20(g, s.id); return [i + 1, s.cef || '', s.nom || '', s.prenom || '', num(m.diag), m.cc1Abs ? 'Absent' : num(m.cc1), m.cc2Abs ? 'Absent' : num(m.cc2), m.efmAbs ? 'Absent' : num(m.efm), ms.length ? Math.round(avg(ms) * 100) / 100 : '', (g.appr || {})[s.id] || apprAuto(g, s)]; }))]]); }
+function exportNotes(g) { xls(`Marks - ${g.code}`, [[g.code, [['N°', 'CEF', 'Surname', 'First name', 'Diagnostic /50', 'CC1 /20', 'CC2 /20', 'EFM /40', 'Average /20', 'Comment']].concat(roster(g).map((s, i) => { const m = (g.marks || {})[s.id] || {}, ms = marks20(g, s.id); return [i + 1, s.cef || '', s.nom || '', s.prenom || '', num(m.diag), m.cc1Abs ? 'Absent' : num(m.cc1), m.cc2Abs ? 'Absent' : num(m.cc2), m.efmAbs ? 'Absent' : num(m.efm), ms.length ? r2(modAvg(g, s.id)) : '', (g.appr || {})[s.id] || apprAuto(g, s)]; }))]]); }
 function exportAtt(g) { const held = g.sessions.filter(s => s.doneDate); xls(`Attendance - ${g.code}`, [[g.code, [['N°', 'CEF', 'Full name'].concat(held.map(s => `S${s.n} ${fmtS(s.doneDate)}`), ['Absences', 'Late'])].concat(roster(g).map((s, i) => [i + 1, s.cef || '', s.name].concat(held.map(x => (x.absents || []).includes(s.id) ? 'A' : (x.lates || []).includes(s.id) ? 'L' : 'P'), [absCount(g, s.id), held.reduce((t, x) => t + (x.lates || []).filter(z => z === s.id).length, 0)])))]]); }
 function exportHours() { xls('Hours taught', [['Hours', [['Group', 'Field', 'Module', 'Session', 'Date', 'Hours', 'Theme', 'Taught']].concat(visibleGroups().flatMap(g => g.sessions.map(s => [g.code, g.filiere || '', g.module || '', s.n, fmtS(s.doneDate || s.plannedDate) || '', s.doneDate ? (s.doneHours ?? s.hours) : 0, s.title, s.doneDate ? 'Yes' : 'No'])))]]); }
 function vExports() {
-  return `${head('Excel files in the official French format', 'Exports')}
-  ${visibleGroups().map(g => card(`${tag(g)} ${esc(g.module || '')}`, `<div class="actions"><button data-act="xnotes" data-g="${esc(g.id)}">${ic('table')} Marks</button><button data-act="xatt" data-g="${esc(g.id)}">${ic('table')} Attendance</button></div>`)).join('')}
+  return `${head('Excel files: the platform marks file, marks, attendance', 'Exports')}
+  ${visibleGroups().map(g => card(`${tag(g)} ${esc(g.module || '')}`, `<div class="actions"><button data-act="xnotes" data-g="${esc(g.id)}">${ic('table')} Marks</button><button data-act="xatt" data-g="${esc(g.id)}">${ic('table')} Attendance</button><a class="btn" href="#/pvmodule/${g.id}">${ic('file-text')} PV · End of module</a></div>`) + platformCard(g)).join('')}
   ${card('All groups', `<div class="actions"><button data-act="xhours">${ic('table')} Hours taught</button></div>`)}`;
 }
 

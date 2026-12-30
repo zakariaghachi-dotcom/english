@@ -691,3 +691,5 @@ body.ti-open{overflow:hidden}#tiModal{position:fixed;inset:0;z-index:200;display
 /* rows with several buttons: buttons go under the text on narrow screens instead of squeezing it */
 .row.arow{flex-wrap:wrap}.row.arow .t{flex:1 1 200px;min-width:160px}
 @media (max-width:640px){.row:has(> .btn ~ .btn),.row:has(> .btn ~ button),.row:has(> button ~ button){flex-wrap:wrap}.row:has(> .btn ~ .btn) > .t,.row:has(> .btn ~ button) > .t,.row:has(> button ~ button) > .t{flex:1 1 100%;min-width:0}}
+.pvm .pvtab th{font-size:11px}.pvsig2{width:100%;border-collapse:collapse;margin-top:28px}.pvsig2 th,.pvsig2 td{border:3px double #222;padding:6px;text-align:center;width:50%}.pvsig2 td{height:90px;vertical-align:top}.pvplace{text-align:right;margin-top:10px;font-weight:600}
+.dangercard{border:1px solid color-mix(in srgb,var(--red) 30%,transparent)}
