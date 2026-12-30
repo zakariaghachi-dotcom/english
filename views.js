@@ -97,7 +97,7 @@ function readyTags(g, s) { // what is ready for this session: lesson plan, deck,
   const P = s.prep || {}, plan = (P.parts || []).length || (P.intro || []).length, prep = s.prepPack, st = roster(g), pd = prep ? Object.keys(((g.prepSubs || {})[s.n]) || {}).length : 0;
   return (plan && !s.doneDate ? `<i class="${s.draft ? 'draft' : 'ok'}">${s.draft ? '✎ Draft' : '✓ Final'}</i>` : '') + [[plan, 'Lesson plan'], [s.lessonUrl || s.lessonFileId, 'Slides'], [s.check, 'Objective check']].map(([ok, l]) => `<i class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${l}</i>`).join('') + (prep ? `<i class="ok">Prep pack ${pd}/${st.length}</i>` : '');
 }
-const NEW_TEXT = 'Simpler scanner: two buttons only (Take the photos, From the gallery), then Mark all.';
+const NEW_TEXT = 'Phone layout: rows with buttons (archived groups and others) no longer squeeze the text; group year shown in English.';
 function vHome() {
   const t = today(), nx = nextSession(), todayS = nx.filter(x => x.s.plannedDate === t), focus = todayS.length ? todayS : nx.filter(x => x.s.plannedDate === (nx[0] && nx[0].s.plannedDate));
   const lh = lastHeld(), att = lh ? sessionAttendance(lh.g, lh.s) : null, bd = briefDone();
@@ -190,7 +190,7 @@ function vGroups() {
   return `${head('2026/2027', 'Groups and trainees')}
   <div class="actions"><a class="btn primary" href="#/newgroup">${ic('plus')} New group</a><a class="btn" href="#/week1">${ic('player-play')} Week 1 · all groups</a><a class="btn" href="#/library">${ic('book')} Course library (${(DATA.library || []).length})</a></div>
   ${etabBar()}<div class="cards2">${visibleGroups().map(g => { const ar = attendanceRate(g), risk = atRisk(g).length; return `<section class="card gcard" style="--c:${esc(g.color)}"><a href="#/group/${g.id}" style="display:block">
-    <div class="ctitle"><h3>${esc(g.code)}</h3><span class="tag" style="--c:${esc(g.color)}">${esc(g.niveau)} · ${esc(g.annee)}</span></div>
+    <div class="ctitle"><h3>${esc(g.code)}</h3><span class="tag" style="--c:${esc(g.color)}">${esc(g.niveau)} · ${esc(yearEN(g.annee))}</span></div>
     <div class="sub">${esc(g.filiere)}</div><div class="sub">${esc(etabOf(g).name)} · ${esc(g.timetable || '')}</div>
     ${progBar(pct(g))}<div class="stats3"><div><span>Hours</span><b>${doneHours(g)}/${g.hours}</b></div><div><span>Trainees</span><b>${roster(g).length || g.effectif || '—'}</b></div><div><span>Attendance</span><b>${ar !== null ? ar + '%' : '—'}</b></div></div>
     ${risk ? `<div class="pill warn">${risk} trainee${risk > 1 ? 's' : ''} to watch</div>` : ''}</a>
@@ -201,7 +201,7 @@ function vGroup(g) {
   return vGroupTabs(g);
   const studs = roster(g), m = g.marks || {}, ar = attendanceRate(g), cc1 = ccAvg(g, 'cc1'), cc2 = ccAvg(g, 'cc2'), pr = g.profile || {};
   return `${back('#/groups', 'Groups')}
-  ${head(esc(g.filiere) + ' · ' + esc(g.niveau) + ' ' + esc(g.annee), esc(g.code), `<span class="tag" style="--c:${esc(g.color)}">${esc(g.moduleCode || g.module)}</span>`)}
+  ${head(esc(g.filiere) + ' · ' + esc(g.niveau) + ' ' + esc(yearEN(g.annee)), esc(g.code), `<span class="tag" style="--c:${esc(g.color)}">${esc(g.moduleCode || g.module)}</span>`)}
   <div class="kpis"><div class="kpi"><span>Hours</span><b>${doneHours(g)}<small>/${g.hours}</small></b>${progBar(pct(g))}</div><div class="kpi"><span>Attendance</span><b>${ar !== null ? ar + '%' : '—'}</b></div><div class="kpi"><span>CC1 avg</span><b>${cc1 !== null ? cc1.toFixed(1) : '—'}</b></div><div class="kpi"><span>CC2 avg</span><b>${cc2 !== null ? cc2.toFixed(1) : '—'}</b></div></div>
   <div class="actions"><a class="btn primary" href="#/group/${g.id}/students">${ic('users')} Edit trainees</a><a class="btn" href="#/insights/${g.id}">${ic('chart-line')} Insights</a><a class="btn" href="#/lessons/${g.id}">${ic('presentation')} Lessons</a><a class="btn" href="#/tests/${g.id}">${ic('certificate')} Tests</a><a class="btn" href="#/grading/${g.id}">${ic('clipboard-check')} Grading</a><a class="btn" href="#/messages/${g.id}">${ic('message')} Messages</a><a class="btn" href="#/report/module/${g.id}">${ic('file-text')} End-of-module report</a></div>
   ${etabs().length > 1 ? `<div class="filters"><label class="sub">Establishment</label><select data-act="getab" data-g="${esc(g.id)}">${etabs().map(e => `<option value="${esc(e.id)}" ${etabOf(g).id === e.id ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select></div>` : ''}

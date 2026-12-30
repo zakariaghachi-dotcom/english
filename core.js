@@ -1,7 +1,7 @@
 /* OFPPT Hub v2.3 — offline-first teaching hub. App UI in English; documents for the DP in French.
    Data lives in Google Drive (hub.json) behind the owner's Apps Script. */
 'use strict';
-const APP_VERSION = '3.8.6';
+const APP_VERSION = '3.8.7';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const DEVICE = NATIVE ? 'phone' : (/Android|iPhone/i.test(navigator.userAgent) ? 'phone-web' : 'laptop');
 const LS = { data: 'hub.data', pending: 'hub.pending', api: 'hub.api', key: 'hub.key', lastSync: 'hub.lastSync', docs: 'hub.docs', seenVersion: 'hub.seenVersion', todoDone: 'hub.todoDone', live: 'hub.live', outq: 'hub.outq' };
@@ -27,6 +27,7 @@ async function storageInit() {
     try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch { }
   } catch (e) { console.warn('IndexedDB unavailable, using localStorage', e); IDB = null; }
 }
+const yearEN = y => String(y || '').replace(/1(?:ère|re|er)\s*année/i, '1st year').replace(/2(?:ème|e)\s*année/i, '2nd year').replace(/3(?:ème|e)\s*année/i, '3rd year');
 const ls = {
   get(k, d = null) { try { const v = IDB && BIG.has(k) ? (k in MEM ? MEM[k] : null) : localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) {
