@@ -219,7 +219,7 @@ slide('mission', 'Part 3 · Check', 'Check and perform', body, ('coop', 'game'),
 # 18 Speak up: technique
 body = f'''<div class="grid2"><div class="card"><h3>Today's technique: pace and pauses</h3><ol class="steps"><li><b>Slow down</b> for names and numbers.</li><li><b>Pause</b> at every full stop — count “one” in your head.</li><li><b>Stress</b> the key word: your topic.</li></ol></div>
 <div class="card"><h3>Which one is clearer? Why?</h3><div class="row"><button class="btn" data-say="fast">{ic('play')} Version 1</button><button class="btn" data-say="slow">{ic('play')} Version 2</button></div>
-<p class="small">“Good morning everyone. My name is Imane. Today, I'm going to talk about time management at work.”</p></div></div>
+<p class="small">“Good morning everyone. My name is Sara. Today, I'm going to talk about time management at work.”</p></div></div>
 <p class="small">Same skill as on the phone: a clear speaker is a speaker people can follow.</p>'''
 slide('speak', 'Part 4 · Speak up · module project', 'Pace and pauses', body, ('project',), 8)
 
@@ -251,8 +251,8 @@ slide('wrap', 'Conclusion · Next session', 'See you on Thursday', body, ('flip'
 # ---------------- page ----------------
 agenda = ''.join(f'<button class="ag" data-go="{k}"><b>{i+1}</b><span>{l}</span><em>{m}′</em></button>' for i, (k, l, m) in enumerate(PARTS))
 DATA = {'main': SCRIPT, 'exit': EXIT_CALL,
-        'fast': [('Imane', "Good morning everyone. My name is Imane. Today, I'm going to talk about time management at work.")],
-        'slow': [('Imane', "Good morning, everyone. ... My name is Imane. ... Today, ... I'm going to talk about ... time management ... at work.")],
+        'fast': [('Sara', "Good morning everyone. My name is Sara. Today, I'm going to talk about time management at work.")],
+        'slow': [('Sara', "Good morning, everyone. ... My name is Sara. ... Today, ... I'm going to talk about ... time management ... at work.")],
         'parts': {k: l for k, l, m in PARTS}}
 
 CSS = open('deck.css').read()

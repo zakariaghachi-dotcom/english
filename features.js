@@ -97,7 +97,7 @@ async function startDictation(lang, onText, onEnd) {
   r.onerror = e => toast('Microphone: ' + e.error); r.onend = () => onEnd && onEnd(); r.start(); recog = r;
 }
 function dictateCard(g, s) {
-  return card(`${ic('microphone')} Speak your report`, `<p class="sub">Press the mic and say what happened, e.g. “S${s.n} done. Absent: Hamza and Imane. Salma late. The game took longer, the passive needs more practice.” The app ticks the absent and late trainees and fills the report, the reflection and the French fiche.</p>
+  return card(`${ic('microphone')} Speak your report`, `<p class="sub">Press the mic and say what happened, e.g. “S${s.n} done. Absent: Omar and Nadia. Reda late. The game took longer, the passive needs more practice.” The app ticks the absent and late trainees and fills the report, the reflection and the French fiche.</p>
     <div class="seg">${[['en-GB', 'English'], ['fr-FR', 'Français'], ['ar-MA', 'العربية']].map(([k, l]) => `<button class="${(ls.get('hub.dlang', 'en-GB')) === k ? 'on' : ''}" data-act="dlang" data-v="${k}">${l}</button>`).join('')}</div>
     <div class="actions"><button class="primary" id="micBtn" data-act="mic" data-g="${esc(g.id)}" data-n="${s.n}">${ic('microphone')} Start speaking</button></div>
     <textarea id="dictText" rows="4" placeholder="Your words appear here. You can also type or correct them."></textarea>

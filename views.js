@@ -328,8 +328,8 @@ function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { co
 function vStudents(g, editId) {
   const list = roster(g);
   const form = (st) => `<form class="sform" data-g="${esc(g.id)}" data-id="${esc(st ? st.id : '')}">
-    <div class="sgrid"><div><label>Nom (family name)</label><input name="nom" required value="${esc(st ? st.nom || '' : '')}" placeholder="ABDI" autocapitalize="characters"></div>
-    <div><label>Prénom (first name)</label><input name="prenom" required value="${esc(st ? st.prenom || '' : '')}" placeholder="Imane"></div>
+    <div class="sgrid"><div><label>Nom (family name)</label><input name="nom" required value="${esc(st ? st.nom || '' : '')}" placeholder="BENNANI" autocapitalize="characters"></div>
+    <div><label>Prénom (first name)</label><input name="prenom" required value="${esc(st ? st.prenom || '' : '')}" placeholder="Sara"></div>
     <div><label>CEF (optional)</label><input name="cef" value="${esc(st ? st.cef || '' : '')}" inputmode="numeric" placeholder="13 digits"></div>
     <div><label>Phone (WhatsApp, optional)</label><input name="tel" type="tel" value="${esc(st ? st.tel || '' : '')}" placeholder="06…"></div>
     <div><label>Arrived on (only if after the start)</label><input name="joined" type="date" value="${esc(st ? st.joined || '' : '')}"></div></div>

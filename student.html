@@ -162,7 +162,7 @@ body.tl #app{zoom:1.12}body.txl #app{zoom:1.25}
 <body>
 <div class="wrap" id="app"></div>
 <nav class="tabs" id="tabs" hidden></nav>
-<script>window.ST_VERSION = '3.9.2';</script><script src="errlog.js"></script>
+<script>window.ST_VERSION = '3.9.3';</script><script src="errlog.js"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s), esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -204,7 +204,7 @@ function login() {
   if (!api) return `<div class="login card center">${head}<p>Scan the <b>QR code</b> in your classroom, or open the link your trainer shared on WhatsApp.</p></div>`;
   const y0 = new Date().getFullYear() - 14, M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], pre = LS.get('st.last', {});
   return `<div class="login card">${head}<form id="cf">
-    ${groupPick()}<label class="l" for="fname">${SG && (SG.groups || []).length ? 'Your name: type the first 3 letters' : 'Your full name'}</label><input class="plain" id="fname" autocomplete="off" placeholder="e.g. Imane Abdi" value="${esc(pre.name || '')}" required><div id="fsug" class="sug"></div>
+    ${groupPick()}<label class="l" for="fname">${SG && (SG.groups || []).length ? 'Your name: type the first 3 letters' : 'Your full name'}</label><input class="plain" id="fname" autocomplete="off" placeholder="e.g. Sara Bennani" value="${esc(pre.name || '')}" required><div id="fsug" class="sug"></div>
     <label class="l">Your date of birth</label><div class="dob"><select id="dd" aria-label="Day" required><option value="">Day</option>${Array.from({ length: 31 }, (_, i) => `<option ${pre.d == i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>
       <select id="dm" aria-label="Month" required><option value="">Month</option>${M.map((m, i) => `<option value="${i + 1}" ${pre.m == i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select>
       <select id="dy" aria-label="Year" required><option value="">Year</option>${Array.from({ length: 45 }, (_, i) => y0 - i).map(y => `<option ${pre.y == y ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
@@ -939,7 +939,7 @@ function tpStop() {
 /* phrasebook for their field and internship */
 const PB_GEN = [
   ['Emails', [['Dear Mr Alami,', 'Formal opening'], ['I am writing to ask about…', 'Reason for writing'], ['Please find attached the report.', 'Attachment'], ['Could you please confirm by Friday?', 'Polite request'], ['I apologise for the delay.', 'Apology'], ['I look forward to hearing from you.', 'Closing'], ['Best regards,', 'Sign-off']]],
-  ['Phone calls', [['Good morning, this is Imane from…', 'Introduce yourself'], ['Could I speak to Mr Tahiri, please?', 'Ask for someone'], ['Can I take a message?', 'Offer help'], ['Could you spell that, please?', 'Check names'], ['Sorry, could you repeat that more slowly?', 'Understand'], ['I’ll call you back this afternoon.', 'Promise'], ['Thank you for calling. Goodbye.', 'End the call']]],
+  ['Phone calls', [['Good morning, this is Sara from…', 'Introduce yourself'], ['Could I speak to Mr Tahiri, please?', 'Ask for someone'], ['Can I take a message?', 'Offer help'], ['Could you spell that, please?', 'Check names'], ['Sorry, could you repeat that more slowly?', 'Understand'], ['I’ll call you back this afternoon.', 'Promise'], ['Thank you for calling. Goodbye.', 'End the call']]],
   ['Meetings and teamwork', [['Let’s start with the first point.', 'Open'], ['In my opinion, we should…', 'Give your opinion'], ['I agree with you, but…', 'Agree partly'], ['Could you explain that again?', 'Ask for clarity'], ['Who will do this task?', 'Share tasks'], ['Let’s meet again on Monday.', 'Close']]],
   ['Internship and job interview', [['I’m a trainee in my second year at the ISTA.', 'Introduce yourself'], ['I’m looking for an internship in…', 'Ask for an internship'], ['My strengths are teamwork and punctuality.', 'Strengths'], ['I worked on a project about…', 'Experience'], ['I’m available from 1 March.', 'Availability'], ['Could you tell me more about the tasks?', 'Ask a question'], ['Thank you for your time.', 'End the interview']]]];
 const PB_FIELD = [

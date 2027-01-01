@@ -1,5 +1,5 @@
 /* trainee page: network first, offline copy of the page itself */
-const C = 'student-v10';
+const C = 'student-v11';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['student.html', 'errlog.js', 'icons/ofppt.png', 'icons/icon-192.png']).catch(() => { }))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
