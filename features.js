@@ -1,7 +1,7 @@
 /* OFPPT Hub v2.6 — trainee page codes, revision quiz, spoken report, exams from the question bank,
    absence alerts, DP reports (French), establishments. */
 'use strict';
-const STUDENT_PAGE = 'https://zakariaghachi-dotcom.github.io/ofppt-hub/student.html';
+const STUDENT_PAGE = 'https://zakariaghachi-dotcom.github.io/english/student.html';
 
 /* ---------- establishments (Aït Melloul now, Guelmim next) ---------- */
 const DEFAULT_ETAB = { id: 'ista-am', name: 'ISTA Aït Melloul', city: 'Aït Melloul', dr: 'Direction Régionale Souss Massa' };
@@ -22,7 +22,7 @@ function etabCard() {
 /* ---------- trainee page: codes, links, slips ---------- */
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 function newCode() { const a = new Uint32Array(7); crypto.getRandomValues(a); return Array.from(a, x => CODE_CHARS[x % CODE_CHARS.length]).join(''); }
-const CLASS_LINK = 'https://zakariaghachi-dotcom.github.io/ofppt-hub/class';
+const CLASS_LINK = 'https://zakariaghachi-dotcom.github.io/english/class';
 const groupLink = () => CLASS_LINK;
 const personalLink = s => `${groupLink()}&c=${s.code}`;
 function vSlips(g) {

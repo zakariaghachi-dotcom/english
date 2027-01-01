@@ -240,5 +240,5 @@ document.addEventListener('click', e => {
   if (act === 'demoadd' && g) { queue({ type: 'upsert', path: ['groups', { id: g.id }, 'students'], match: { id: 'demo-' + g.id }, value: { demo: true, nom: 'DEMO', prenom: 'Trainee', name: 'DEMO Trainee', cef: '2000010100000' } }); return toast('Demo trainee added'); }
   if (act === 'demodel' && g) { queue({ type: 'remove', path: ['groups', { id: g.id }, 'students'], match: { id: 'demo-' + g.id } }); return toast('Demo trainee removed'); }
   if (act === 'demoopen') { try { localStorage.setItem('st.id', JSON.stringify({ name: 'demo trainee', dob: '20000101' })); localStorage.setItem('st.api', JSON.stringify(ls.get(LS.api))); localStorage.removeItem('st.data'); } catch (x) { } open(STUDENT_PAGE, '_blank'); return; }
-  if (act === 'expjson') { const bl = new Blob([JSON.stringify(DATA, null, 1)], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = `OFPPT Hub - all data - ${today()}.json`; document.body.appendChild(a); a.click(); a.remove(); }
+  if (act === 'expjson') { const bl = new Blob([JSON.stringify(DATA, null, 1)], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = `ELT ZAKARIA - all data - ${today()}.json`; document.body.appendChild(a); a.click(); a.remove(); }
 });

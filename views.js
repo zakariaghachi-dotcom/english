@@ -96,7 +96,7 @@ function readyTags(g, s) { // what is ready for this session: lesson plan, deck,
   const P = s.prep || {}, plan = (P.parts || []).length || (P.intro || []).length, prep = s.prepPack, st = roster(g), pd = prep ? Object.keys(((g.prepSubs || {})[s.n]) || {}).length : 0;
   return (plan && !s.doneDate ? `<i class="${s.draft ? 'draft' : 'ok'}">${s.draft ? '✎ Draft' : '✓ Final'}</i>` : '') + [[plan, 'Lesson plan'], [s.lessonUrl || s.lessonFileId, 'Slides'], [s.check, 'Objective check']].map(([ok, l]) => `<i class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${l}</i>`).join('') + (prep ? `<i class="ok">Prep pack ${pd}/${st.length}</i>` : '');
 }
-const NEW_TEXT = 'Safer updates: every new version is checked automatically before it goes online, problems on phones are reported to Claude (no personal data), and backups are kept 3 months plus one per month for good. No more “print the handout” reminders.';
+const NEW_TEXT = 'New name: ELT ZAKARIA. New address for the app and the trainee page: zakariaghachi-dotcom.github.io/english (the class QR code and the install guide use it).';
 function vHome() {
   const t = today(), nx = nextSession(), todayS = nx.filter(x => x.s.plannedDate === t), focus = todayS.length ? todayS : nx.filter(x => x.s.plannedDate === (nx[0] && nx[0].s.plannedDate));
   const lh = lastHeld(), att = lh ? sessionAttendance(lh.g, lh.s) : null, bd = briefDone();
@@ -476,7 +476,7 @@ function vClaude() {
 function vMore() { return vMenu(); }
 function vSettings() {
   const api = ls.get(LS.api) || '', p = ls.get(LS.pending, []), last = ls.get(LS.lastSync);
-  return `${head('OFPPT Hub ' + APP_VERSION + ' · ' + (NATIVE ? 'Android' : 'web'), 'Settings')}
+  return `${head('ELT ZAKARIA ' + APP_VERSION + ' · ' + (NATIVE ? 'Android' : 'web'), 'Settings')}
   ${healthCard()}
   ${card('Trainer identification', `<p class="sub">Your details, skills assessment and trainings for the Trainer's pedagogical folder.</p><div class="actions"><button class="primary" data-act="tiopen">${ic('pencil')} Fill in / edit</button></div>`)}
   ${geminiCard()}
@@ -485,7 +485,7 @@ function vSettings() {
   ${exportCard()}
   ${card('Lesson animations', `<div class="seg3"><button class="${ls.get('hub.anim', true) ? 'on' : ''}" data-act="anim" data-v="1">${ic('player-play')} On</button><button class="${ls.get('hub.anim', true) ? '' : 'on'}" data-act="anim" data-v="0">${ic('player-pause')} Off</button></div><p class="sub">Points appear one at a time when you press Next, smooth slide changes, highlighted key words and dialogue lines, timer bar. Short and quiet. Always off when the device asks for less motion; printed lesson plans stay static.</p>`)}
   ${card('Day and night', `<div class="seg3">${THEMES.map(([k, l, i]) => `<button class="${themeNow() === k ? 'on' : ''}" data-act="theme" data-v="${k}">${ic(i)} ${l}</button>`).join('')}</div><p class="sub">Auto follows your phone or computer.</p>`)}
-  ${card('Drive sync', `<p class="sub">${api ? 'Connected to your Drive.' : 'Not connected yet.'}</p><label>Setup link (from the Drive document “lien de configuration”)</label><input id="linkIn" placeholder="https://zakariaghachi-dotcom.github.io/ofppt-hub/#/setup?api=…"><div class="actions"><button class="primary" data-act="link">Connect with this link</button><button data-act="sync">${ic('refresh')} Sync now</button></div><p class="sub">Last sync: ${last ? new Date(last).toLocaleString('en-GB') : '—'} · waiting changes: ${p.length}</p>`)}
+  ${card('Drive sync', `<p class="sub">${api ? 'Connected to your Drive.' : 'Not connected yet.'}</p><label>Setup link (from the Drive document “lien de configuration”)</label><input id="linkIn" placeholder="https://zakariaghachi-dotcom.github.io/english/#/setup?api=…"><div class="actions"><button class="primary" data-act="link">Connect with this link</button><button data-act="sync">${ic('refresh')} Sync now</button></div><p class="sub">Last sync: ${last ? new Date(last).toLocaleString('en-GB') : '—'} · waiting changes: ${p.length}</p>`)}
   ${etabCard()}
   ${card('Change of establishment', `<p class="sub">Current: <b>${esc(curEtab().name)}</b>. Moving (e.g. to Guelmim)? Step by step: new establishment, new groups, close the old ones, letter.</p><div class="actions"><a class="btn" href="#/move">${ic('building')} Change of establishment</a></div>`)}
   ${card('Absence alerts', `<label>Alert from this number of absences</label><input type="number" min="1" max="10" data-act="abslimit" value="${ABS_LIMIT()}"><p class="sub">The trainee page, live quiz, backups, lesson editing and the profile photo need the sync script v12: open the Drive document “OFPPT Hub – script de synchro v12 (à copier)”.</p>`)}
@@ -500,7 +500,7 @@ function vConnect() {
   return `<div class="connect"><img src="icons/icon-192.png" alt=""><h1>Connect your Drive</h1><p class="sub">Your groups, trainees and lessons live in your Google Drive. Connect this device once and everything appears.</p>
   ${card('How', `<ol><li>Open <b>Google Drive › OFPPT Hub › “OFPPT Hub – lien de configuration (privé)”</b>.</li><li>Copy the long link inside (press and hold › Copy).</li><li>Come back here and tap <b>Paste link</b>.</li></ol>
   <button class="primary bigadd" data-act="paste">${ic('link')} Paste link</button>
-  <label>Or paste it here</label><input id="linkIn" placeholder="https://zakariaghachi-dotcom.github.io/ofppt-hub/#/setup?api=…"><div class="actions"><button data-act="link">${ic('check')} Connect</button></div>
+  <label>Or paste it here</label><input id="linkIn" placeholder="https://zakariaghachi-dotcom.github.io/english/#/setup?api=…"><div class="actions"><button data-act="link">${ic('check')} Connect</button></div>
   <p class="sub">On the laptop you can simply open that link: it connects by itself.</p>`)}</div>`;
 }
 function vLoading() {

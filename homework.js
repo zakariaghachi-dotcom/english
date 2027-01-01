@@ -79,7 +79,7 @@ function vQrPoster() {
   return `<div class="noprint">${back('#/groups', 'Groups')}${head('Print it and put it in the classroom, or project it', 'Class QR code')}<div class="actions"><button class="primary" onclick="window.print()">${ic('printer')} Print</button></div></div>
   <div class="qrposter"><div class="qrp-top"><img src="icons/ofppt.png" alt=""><div><b>English · ${esc(DATA.trainer.nom || '')}</b><div class="sub">${esc(DATA.groups.map(x => x.code).join(' · '))}</div></div></div>
     <h1>My English class</h1><p class="big">Scan with your phone camera</p><div class="qrbig">${qr.svg}</div>
-    <p class="biglink">or type <b>zakariaghachi-dotcom.github.io/ofppt-hub/class</b></p><ol><li>Scan the code, or type the address above, or tap the link shared on WhatsApp.</li><li>Sign in with your <b>full name</b> and your <b>date of birth</b>.</li><li>Find your lessons, session summaries, homework and marks.</li></ol>
+    <p class="biglink">or type <b>zakariaghachi-dotcom.github.io/english/class</b></p><ol><li>Scan the code, or type the address above, or tap the link shared on WhatsApp.</li><li>Sign in with your <b>full name</b> and your <b>date of birth</b>.</li><li>Find your lessons, session summaries, homework and marks.</li></ol>
     <p class="sub">Add the page to your home screen: browser menu › “Add to Home screen”.</p></div>`;
 }
 
