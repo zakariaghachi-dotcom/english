@@ -84,7 +84,6 @@ function lastHeld() { const l = []; for (const g of liveGroups()) for (const s o
 function materials(g, s) {
   const n = roster(g).length || g.effectif || 0, as = assessFor(g, s.n), list = [];
   list.push({ k: 'lesson', t: s.lessonUrl || s.lessonFileId ? 'Lesson deck ready' + (s.lessonFileId ? ' (offline)' : ' (online)') : 'Lesson deck: ask Claude to build it' });
-  list.push({ k: 'copies', t: `Print ${n} copies of the handout` });
   list.push({ k: 'equip', t: 'Projector, laptop, speakers' });
   for (const a of as) list.push({ k: 'exam-' + a.type, t: a.format === 'Oral' ? `${a.type} oral: topic cards + score sheet` : `${a.type}: ${n} papers (A/B) + answer sheets` });
   for (const m of (s.materials || [])) list.push({ k: 'x-' + m, t: m });
@@ -97,7 +96,7 @@ function readyTags(g, s) { // what is ready for this session: lesson plan, deck,
   const P = s.prep || {}, plan = (P.parts || []).length || (P.intro || []).length, prep = s.prepPack, st = roster(g), pd = prep ? Object.keys(((g.prepSubs || {})[s.n]) || {}).length : 0;
   return (plan && !s.doneDate ? `<i class="${s.draft ? 'draft' : 'ok'}">${s.draft ? '✎ Draft' : '✓ Final'}</i>` : '') + [[plan, 'Lesson plan'], [s.lessonUrl || s.lessonFileId, 'Slides'], [s.check, 'Objective check']].map(([ok, l]) => `<i class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${l}</i>`).join('') + (prep ? `<i class="ok">Prep pack ${pd}/${st.length}</i>` : '');
 }
-const NEW_TEXT = 'Do it yourself: edit or delete a group (group page › Edit the group), import the class list from the platform Excel (Trainees), marks file in the platform format (Grading, Exports), PV · End of module with the official mark (CC average + EFM/40) ÷ 3.';
+const NEW_TEXT = 'Safer updates: every new version is checked automatically before it goes online, problems on phones are reported to Claude (no personal data), and backups are kept 3 months plus one per month for good. No more “print the handout” reminders.';
 function vHome() {
   const t = today(), nx = nextSession(), todayS = nx.filter(x => x.s.plannedDate === t), focus = todayS.length ? todayS : nx.filter(x => x.s.plannedDate === (nx[0] && nx[0].s.plannedDate));
   const lh = lastHeld(), att = lh ? sessionAttendance(lh.g, lh.s) : null, bd = briefDone();

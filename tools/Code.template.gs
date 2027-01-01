@@ -15,7 +15,8 @@
  * - applies Claude's updates dropped in "outbox (Claude → app)" automatically
  * - stores what the apps send to Claude in "inbox (app → Claude)"
  * - lists and serves the PDFs/files in "documents" and "lessons" for offline use
- * - keeps a daily backup of hub.json (14 days)
+ * - keeps a daily backup of hub.json (90 days) + one per month kept for good (v18)
+ * - v18: error reports from the apps (action errlog, no personal data) saved in "error-reports.json"
  * Only requests carrying the private key are answered. No Google sign-in needed in the apps.
  */
 const KEY = '__KEY__';
@@ -26,7 +27,7 @@ const IDS = {
   backups: '1860Y1Fzm_tBGRY_aD_440uOSP2uwnO0V', uploads: '13cGRuR7CbKAoPzZJlTuNCPn8fY4xFvkS',
   picDoc: '1YDKTjY6K3OTdaEWyHY5mknXOiyqg9L3X0a7tB7mVTNU', assets: '1OMnaiiyo1XGR351TFxOIQkg7GYWI6jD8'
 };
-const SCRIPT_VERSION = 17;
+const SCRIPT_VERSION = 18;
 
 __OPS__
 
@@ -39,12 +40,50 @@ function write_(data) {
   backup_(data);
 }
 function backup_(data) {
-  const day = Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyy-MM-dd');
+  const now = new Date(), day = Utilities.formatDate(now, 'Africa/Casablanca', 'yyyy-MM-dd'), txt = JSON.stringify(data);
   const folder = DriveApp.getFolderById(IDS.backups), name = 'hub-' + day + '.json';
   const same = folder.getFilesByName(name);
-  if (same.hasNext()) same.next().setContent(JSON.stringify(data)); else folder.createFile(name, JSON.stringify(data), 'application/json');
-  const all = []; const it = folder.getFiles(); while (it.hasNext()) all.push(it.next());
-  all.sort((a, b) => b.getName().localeCompare(a.getName())).slice(14).forEach(f => f.setTrashed(true));
+  if (same.hasNext()) same.next().setContent(txt); else folder.createFile(name, txt, 'application/json');
+  /* v18: one copy per month, never deleted (the first save of the month) */
+  const month = 'hub-month-' + day.slice(0, 7) + '.json';
+  if (!folder.getFilesByName(month).hasNext()) folder.createFile(month, txt, 'application/json');
+  /* daily copies and "before-restore" copies: 90 days */
+  const limit = Utilities.formatDate(new Date(now.getTime() - 90 * 864e5), 'Africa/Casablanca', 'yyyy-MM-dd');
+  const it = folder.getFiles();
+  while (it.hasNext()) {
+    const f = it.next(), n = f.getName(); let d = null, m;
+    if ((m = n.match(/^hub-(\d{4}-\d{2}-\d{2})\.json$/))) d = m[1];
+    else if ((m = n.match(/^before-restore-(\d{4})(\d{2})(\d{2})/))) d = m[1] + '-' + m[2] + '-' + m[3];
+    if (d && d < limit) f.setTrashed(true);
+  }
+}
+/* v18: error reports sent by the app and the trainee page (message, file:line, screen, version, phone type — no names, no marks) */
+function errFile_() {
+  const P = PropertiesService.getScriptProperties(); let id = P.getProperty('ERRLOG_ID');
+  if (id) { try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) { } }
+  const f = DriveApp.getFolderById(IDS.hub).createFile('error-reports.json', '[]', 'application/json');
+  P.setProperty('ERRLOG_ID', f.getId()); return f;
+}
+function errlog_(b) {
+  const c = CacheService.getScriptCache(), n = +(c.get('errn') || 0);
+  if (n >= 300) return { ok: true, skipped: true };
+  c.put('errn', String(n + 1), 21600);
+  const e = b.e || {}, S = (x, l) => String(x == null ? '' : x).replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[email]').replace(/\d{7,}/g, '[n]').slice(0, l);
+  const it = { m: S(e.m, 300), s: S(e.s, 80), st: S(e.st, 400), r: S(e.r, 60), p: e.p === 'trainee' ? 'trainee' : 'app', v: S(e.v, 12), ua: S(e.ua, 40) };
+  if (!it.m) return { error: 'empty' };
+  return withLock_(() => {
+    const f = errFile_(); let L = []; try { L = JSON.parse(f.getBlob().getDataAsString('UTF-8')) || []; } catch (x) { L = []; }
+    const now = new Date().toISOString(), week = new Date(Date.now() - 7 * 864e5).toISOString();
+    const same = L.filter(x => x.m === it.m && x.s === it.s && x.v === it.v && x.last >= week)[0];
+    if (same) { same.count = (same.count || 1) + 1; same.last = now; if (it.ua && (same.uas || []).indexOf(it.ua) < 0) same.uas = (same.uas || []).concat(it.ua).slice(-5); }
+    else L.push({ first: now, last: now, count: 1, m: it.m, s: it.s, st: it.st, r: it.r, p: it.p, v: it.v, uas: it.ua ? [it.ua] : [] });
+    f.setContent(JSON.stringify(L.slice(-200), null, 1));
+    return { ok: true };
+  });
+}
+function errList_() {
+  const id = PropertiesService.getScriptProperties().getProperty('ERRLOG_ID'); if (!id) return { ok: true, errors: [] };
+  try { return { ok: true, errors: JSON.parse(DriveApp.getFileById(id).getBlob().getDataAsString('UTF-8')) || [] }; } catch (e) { return { ok: true, errors: [] }; }
 }
 function log_(data, from, ops) {
   data.log = (data.log || []).concat(ops.map(op => ({ at: op.at || new Date().toISOString(), from: from, op: op.type, group: op.group, n: op.n, note: op.note }))).slice(-400);
@@ -130,6 +169,7 @@ function doGet(e) {
   }
   if (action === 'ping') return out_({ ok: true, version: SCRIPT_VERSION, usage: usagePublic_() });
   if (action === 'backups') return out_({ backups: list_(IDS.backups) });
+  if (action === 'errors') return out_(errList_());
   if (action === 'liveres') return out_(liveRes_(p));
   if (action === 'otmonitor') return out_(otMonitor_(p));
   if (action === 'geministatus') return out_({ ok: true, key: !!PropertiesService.getScriptProperties().getProperty('GEMINI_KEY'), model: PropertiesService.getScriptProperties().getProperty('TTS_MODEL') || TTS_MODELS_[0], today: ttsCount_() });
@@ -138,6 +178,7 @@ function doGet(e) {
 
 function doPost(e) {
   const body = JSON.parse(e.postData.contents || '{}');
+  if (body.action === 'errlog') return out_(errlog_(body));
   if (body.action === 'hwsubmit') return out_(hwSubmit_(body));
   if (['otstart', 'otsave', 'otsubmit'].indexOf(body.action) >= 0) return out_(otTrainee_(body));
   if (['livejoin', 'liveans', 'ask', 'fb', 'progress', 'tel', 'catchup', 'mock'].indexOf(body.action) >= 0) return out_(traineePost_(body));

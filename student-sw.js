@@ -1,6 +1,6 @@
 /* trainee page: network first, offline copy of the page itself */
-const C = 'student-v8';
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['student.html', 'icons/ofppt.png', 'icons/icon-192.png']).catch(() => { }))); });
+const C = 'student-v9';
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['student.html', 'errlog.js', 'icons/ofppt.png', 'icons/icon-192.png']).catch(() => { }))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;

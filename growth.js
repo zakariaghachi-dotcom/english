@@ -205,7 +205,8 @@ async function runHealth() {
   HC = { running: true, rows: R }; render();
   let v = null, u = null; try { const r = await API.get({ action: 'ping' }); v = r.version; u = r.usage || null; } catch (e) { }
   add(v != null, v != null ? `Sync script answers (version ${v})` : 'Sync script does not answer', 'Check the internet connection, or redeploy the script.');
-  if (v != null) add(v >= 17, `Script version ${v} ${v >= 17 ? '= latest' : '< 17'}`, 'Deploy “OFPPT Hub – sync script v17 (copy)”.');
+  if (v != null) add(v >= 18, `Script version ${v} ${v >= 18 ? '= latest' : '< 18'}`, 'Deploy “OFPPT Hub – sync script v18 (copy)”.');
+  if (v >= 18) { try { const r = await API.get({ action: 'errors' }), wk = new Date(Date.now() - 7 * 864e5).toISOString(), L = (r.errors || []).filter(x => x.last >= wk), n = L.reduce((a, x) => a + (x.count || 1), 0); add(!L.length, L.length ? `${n} error report(s) this week (${L.length} different): ${L[L.length - 1].m.slice(0, 80)}` : 'No error reported by the app or the trainee page this week', 'Ask Claude: “Check the error reports.”'); } catch (e) { } }
   if (u) { const pc = u.minutes / u.limit; add(pc < 0.67, `Google script time today: ${u.minutes} of ${u.limit} min (${u.runs} automatic runs${u.skipped ? `, ${u.skipped} light runs to save time` : ''})`, pc < 0.84 ? 'Audio is paused for today to save time; it starts again tomorrow.' : 'Audio and pictures are paused for today; Claude’s changes and online tests still go through.'); }
   const p = ls.get(LS.pending, []).length; add(!p, p ? `${p} change(s) waiting to be sent` : 'Every change is sent to Drive', 'Tap the sync button while online.');
   let used = 0, quota = 5 * 1048576;

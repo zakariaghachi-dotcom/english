@@ -1,0 +1,47 @@
+# Every new version of OFPPT Hub is checked before it goes online.
+# 1. "checks": opens every screen of the app with made-up data (tests/fixture.json), checks the marks
+#    formula, the platform Excel file, the scanner and the trainee page (tests/run.js).
+# 2. "publish": only if the checks pass, the app is published on GitHub Pages.
+#    (Needs Settings › Pages › Source = "GitHub Actions". Until then Pages keeps publishing from the branch.)
+name: Checks and publish
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install the test browser
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Run the checks
+        run: node tests/run.js
+  publish:
+    needs: checks
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4

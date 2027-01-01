@@ -1,7 +1,7 @@
 /* OFPPT Hub v2.3 — offline-first teaching hub. App UI in English; documents for the DP in French.
    Data lives in Google Drive (hub.json) behind the owner's Apps Script. */
 'use strict';
-const APP_VERSION = '3.9.0';
+const APP_VERSION = '3.9.1';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const DEVICE = NATIVE ? 'phone' : (/Android|iPhone/i.test(navigator.userAgent) ? 'phone-web' : 'laptop');
 const LS = { data: 'hub.data', pending: 'hub.pending', api: 'hub.api', key: 'hub.key', lastSync: 'hub.lastSync', docs: 'hub.docs', seenVersion: 'hub.seenVersion', todoDone: 'hub.todoDone', live: 'hub.live', outq: 'hub.outq' };
@@ -95,7 +95,6 @@ function todos() {
     const d = daysTo(s.plannedDate);
     if (!s.doneDate && d !== null && d >= 0 && d <= 1) {
       out.push({ key: `lesson-${g.id}-${s.n}`, g, text: `S${s.n} lesson ready · ${s.title}`, due: s.plannedDate, link: `#/group/${g.id}/s/${s.n}` });
-      out.push({ key: `copies-${g.id}-${s.n}`, g, text: `Print ${roster(g).length || g.effectif} copies of the S${s.n} handout`, due: s.plannedDate });
       out.push({ key: `att-${g.id}-${s.n}`, g, text: `Take attendance in S${s.n}`, due: s.plannedDate, link: `#/class/${g.id}/${s.n}` });
     }
   }
