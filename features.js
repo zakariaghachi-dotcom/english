@@ -119,7 +119,7 @@ function applyReport(g, s) {
 }
 
 /* ---------- absence alerts ---------- */
-const ABS_LIMIT = () => ls.get('hub.abslimit', 3);
+const ABS_LIMIT = () => (DATA && +DATA.absLimit) || ls.get('hub.abslimit', 3);
 function absenceAlerts() { const out = []; for (const g of visibleGroups()) for (const s of roster(g)) { const a = absCount(g, s.id), h = (g.alerts || {})[s.id]; if (a >= ABS_LIMIT() && (!h || h.count < a)) out.push({ g, s, a }); } return out; }
 function absenceCard() {
   const al = absenceAlerts(); if (!al.length) return '';

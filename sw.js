@@ -1,4 +1,4 @@
-const CACHE = 'ofppt-hub-v3.9.3';
+const CACHE = 'ofppt-hub-v3.10.0';
 const SHELL = ['./', 'index.html', 'errlog.js', 'ops.js', 'native.js', 'core.js', 'classeur.js', 'folder.js', 'edit.js', 'trainerform.js', 'topics.js', 'tests.js', 'features.js', 'omr.js', 'exams.js', 'analysis.js', 'homework.js', 'classroom.js', 'office.js', 'module.js', 'growth.js', 'ui.js', 'official.js', 'online.js', 'sheet.js', 'listen.js', 'lesson2.js', 'deckfx.js', 'dash.js', 'manage.js', 'teams.js', 'share.html', 'icons/ofppt.png', 'student.html', 'views.js', 'style.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-192-maskable.png', 'icons/icon-512-maskable.png', 'icons/mark.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

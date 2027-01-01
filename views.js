@@ -96,7 +96,7 @@ function readyTags(g, s) { // what is ready for this session: lesson plan, deck,
   const P = s.prep || {}, plan = (P.parts || []).length || (P.intro || []).length, prep = s.prepPack, st = roster(g), pd = prep ? Object.keys(((g.prepSubs || {})[s.n]) || {}).length : 0;
   return (plan && !s.doneDate ? `<i class="${s.draft ? 'draft' : 'ok'}">${s.draft ? '✎ Draft' : '✓ Final'}</i>` : '') + [[plan, 'Lesson plan'], [s.lessonUrl || s.lessonFileId, 'Slides'], [s.check, 'Objective check']].map(([ok, l]) => `<i class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${l}</i>`).join('') + (prep ? `<i class="ok">Prep pack ${pd}/${st.length}</i>` : '');
 }
-const NEW_TEXT = 'New name: ELT ZAKARIA. New address for the app and the trainee page: zakariaghachi-dotcom.github.io/english (the class QR code and the install guide use it).';
+const NEW_TEXT = 'The sync script now does the routine work by itself: Google Calendar every hour, a morning check of what needs you in the next 3 days (Settings › Automatic daily check, optional morning email), and finished groups moved to the Drive archives. Deploy script v19 and run “authorize” once.';
 function vHome() {
   const t = today(), nx = nextSession(), todayS = nx.filter(x => x.s.plannedDate === t), focus = todayS.length ? todayS : nx.filter(x => x.s.plannedDate === (nx[0] && nx[0].s.plannedDate));
   const lh = lastHeld(), att = lh ? sessionAttendance(lh.g, lh.s) : null, bd = briefDone();
@@ -483,6 +483,7 @@ function vSettings() {
   ${photoCard()}
   ${myWaCard()}
   ${exportCard()}
+  ${card('Automatic daily check', `<p class="sub">The sync script checks your calendar every hour and, each morning, lists what needs you in the next 3 days (lessons, lesson plans, test papers, reports, absences, timetable clashes). It also moves finished groups to the Drive archives after 30 days.</p>${(DATA.due && DATA.due.items || []).length ? `<ul class="duel">${DATA.due.items.slice(0, 8).map(x => `<li>${x.date ? `<b>${esc(fmt(x.date))}</b> · ` : ''}${esc(x.text)}</li>`).join('')}</ul><p class="sub">Checked ${esc(new Date(DATA.due.at).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }))}</p>` : `<p class="sub">${DATA.due ? 'Nothing due in the next 3 days.' : 'The first check runs after the new script is deployed.'}</p>`}<label>Morning email (a short list in your Gmail every morning, only on days with something to do)</label><div class="seg3"><button class="${DATA.notify && DATA.notify.email ? 'on' : ''}" data-act="mailon" data-v="1">${ic('send')} On</button><button class="${DATA.notify && DATA.notify.email ? '' : 'on'}" data-act="mailon" data-v="0">Off</button></div>`)}
   ${card('Lesson animations', `<div class="seg3"><button class="${ls.get('hub.anim', true) ? 'on' : ''}" data-act="anim" data-v="1">${ic('player-play')} On</button><button class="${ls.get('hub.anim', true) ? '' : 'on'}" data-act="anim" data-v="0">${ic('player-pause')} Off</button></div><p class="sub">Points appear one at a time when you press Next, smooth slide changes, highlighted key words and dialogue lines, timer bar. Short and quiet. Always off when the device asks for less motion; printed lesson plans stay static.</p>`)}
   ${card('Day and night', `<div class="seg3">${THEMES.map(([k, l, i]) => `<button class="${themeNow() === k ? 'on' : ''}" data-act="theme" data-v="${k}">${ic(i)} ${l}</button>`).join('')}</div><p class="sub">Auto follows your phone or computer.</p>`)}
   ${card('Drive sync', `<p class="sub">${api ? 'Connected to your Drive.' : 'Not connected yet.'}</p><label>Setup link (from the Drive document “lien de configuration”)</label><input id="linkIn" placeholder="https://zakariaghachi-dotcom.github.io/english/#/setup?api=…"><div class="actions"><button class="primary" data-act="link">Connect with this link</button><button data-act="sync">${ic('refresh')} Sync now</button></div><p class="sub">Last sync: ${last ? new Date(last).toLocaleString('en-GB') : '—'} · waiting changes: ${p.length}</p>`)}
@@ -625,6 +626,7 @@ document.addEventListener('click', async e => {
   try {
     if (act === 'goback') { e.preventDefault(); if (canGoBack()) history.back(); else goReplace(b.dataset.fb || '#/'); return; }
     if (act === 'theme') { applyTheme(b.dataset.v || (isDark() ? 'light' : 'dark')); return render(); }
+    if (act === 'mailon') { queue({ type: 'merge', path: ['notify'], value: { email: b.dataset.v === '1' } }); toast(b.dataset.v === '1' ? 'Morning email on' : 'Morning email off'); return; }
     if (act === 'anim') { ls.set('hub.anim', b.dataset.v === '1'); toast(b.dataset.v === '1' ? 'Lesson animations on' : 'Lesson animations off'); return render(); }
     if (act === 'dwk') { dashWeek = b.dataset.v === '0' ? 0 : dashWeek + +b.dataset.v; return render(); }
     if (act === 'lesson') { const g = groupById(b.dataset.g), s = g && g.sessions.find(x => x.n === +b.dataset.n); return s && openLesson(g, s); }
@@ -674,7 +676,7 @@ document.addEventListener('change', e => {
   if (t.name === 'photo' && t.files[0]) t.closest('form').requestSubmit();
   if (t.dataset.act === 'gsel') goReplace('#/grading/' + t.value);
   if (t.dataset.act === 'getab') queue({ type: 'set', path: ['groups', { id: t.dataset.g }, 'etab'], value: t.value });
-  if (t.dataset.act === 'abslimit') { ls.set('hub.abslimit', Math.max(1, +t.value || 3)); render(); }
+  if (t.dataset.act === 'abslimit') { const v = Math.max(1, +t.value || 3); ls.set('hub.abslimit', v); if (+(DATA.absLimit || 0) !== v) queue({ type: 'set', path: ['absLimit'], value: v }); else render(); }
   if (t.dataset.act === 'msel') goReplace('#/messages/' + t.value);
   if (t.closest('#rubForm') && t.type === 'radio') { const f = t.closest('form'); t.closest('.crit').querySelector('output').textContent = t.value; $('#rubTotal').textContent = rubricOf(groupById(f.dataset.g), f.dataset.k).reduce((x, [rk]) => x + (Number((f.querySelector(`[name=${rk}]:checked`) || {}).value) || 0), 0) + '/20'; }
 });

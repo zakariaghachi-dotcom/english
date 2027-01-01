@@ -16,6 +16,8 @@
  * - stores what the apps send to Claude in "inbox (app → Claude)"
  * - lists and serves the PDFs/files in "documents" and "lessons" for offline use
  * - keeps a daily backup of hub.json (90 days) + one per month kept for good (v18)
+ * - v19: routine jobs in the script: Google Calendar sync (hourly), archives of finished groups and the
+ *   "due soon" check (daily), optional morning email to Zakaria. Run authorize() once after deploying.
  * - v18: error reports from the apps (action errlog, no personal data) saved in "error-reports.json"
  * Only requests carrying the private key are answered. No Google sign-in needed in the apps.
  */
@@ -25,9 +27,10 @@ const IDS = {
   outbox: '1801IA2k7tWSoqqqPm3Z6bVo6Dbrt4NrQ', inbox: '1YTkvtPBEGJSVnEtKnRpLS3B6c6Xll8tU',
   documents: '1k3mM5wKdNnMLzBUKdncY-drLiaDNzC76', lessons: '1isXTpuhnbhwDRdRVfSGBzKD3_R4w7jsY',
   backups: '1860Y1Fzm_tBGRY_aD_440uOSP2uwnO0V', uploads: '13cGRuR7CbKAoPzZJlTuNCPn8fY4xFvkS',
-  picDoc: '1YDKTjY6K3OTdaEWyHY5mknXOiyqg9L3X0a7tB7mVTNU', assets: '1OMnaiiyo1XGR351TFxOIQkg7GYWI6jD8'
+  picDoc: '1YDKTjY6K3OTdaEWyHY5mknXOiyqg9L3X0a7tB7mVTNU', assets: '1OMnaiiyo1XGR351TFxOIQkg7GYWI6jD8',
+  archives: '10dRJQS8n41LBnyxY60DGE3klFk2fq9bm'
 };
-const SCRIPT_VERSION = 18;
+const SCRIPT_VERSION = 19;
 
 __OPS__
 
@@ -110,6 +113,7 @@ function applyOutboxRun_(trig) {
   if (used > 60) { try { const P = PropertiesService.getScriptProperties(), u = usage_(); u.skipped = (u.skipped || 0) + 1; P.setProperty('USAGE', JSON.stringify(u)); } catch (x) { } }
   if (used <= 60) try { ttsPending_(); } catch (e) { console.warn('tts ' + e); }
   if (used <= 75) try { const c = CacheService.getScriptCache(); if (!c.get('pics')) { c.put('pics', '1', 600); picturesFromDoc_(); } } catch (e) { console.warn(e); }
+  if (trig && used <= 70) try { jobs_(); } catch (e) { console.warn('jobs ' + e); }
   const folder = DriveApp.getFolderById(IDS.outbox), files = []; const it = folder.getFiles();
   while (it.hasNext()) files.push(it.next());
   if (!files.length) { try { if (otPending_()) withLock_(() => { const d = read_(); if (otFlush_(d)) write_(d); }); } catch (e) { } return 0; }
@@ -167,7 +171,8 @@ function doGet(e) {
     const mime = f.getMimeType(), text = /^text\/|json|javascript|xml/.test(mime);
     return out_({ name: f.getName(), mime: mime, content: text ? f.getBlob().getDataAsString('UTF-8') : null, base64: text ? null : Utilities.base64Encode(f.getBlob().getBytes()) });
   }
-  if (action === 'ping') return out_({ ok: true, version: SCRIPT_VERSION, usage: usagePublic_() });
+  if (action === 'ping') return out_({ ok: true, version: SCRIPT_VERSION, usage: usagePublic_(), jobs: jobsState_() });
+  if (action === 'runjobs') { jobs_(true); return out_({ ok: true, jobs: jobsState_() }); }
   if (action === 'backups') return out_({ backups: list_(IDS.backups) });
   if (action === 'errors') return out_(errList_());
   if (action === 'liveres') return out_(liveRes_(p));
@@ -694,4 +699,197 @@ function ttsMake_(gid, n, manual, kind) {
   L.audioFileId = f.getId(); L.audioAt = new Date().toISOString(); L.secs = Math.round(pcm.length / (rate * 2)); L.words = words; delete L.audioError; delete L.tries;
   log_(data, manual ? 'app' : 'auto', [{ type: 'tts', group: g.id, n: n, note: kind }]); write_(data);
   return { ok: true, fileId: f.getId(), secs: L.secs, data: manual ? data : undefined };
+}
+
+
+/* ================= v19 — routine jobs (no AI): calendar, archives, due soon, morning email =================
+   Run from the 15-minute trigger: calendar at most once an hour, archives + due check once a day (after 06:00),
+   morning email once a day (only if data.notify.email is true). The script is now the ONLY writer of data.gcal. */
+const TZ_ = 'Africa/Casablanca';
+function authorize() { /* run once by hand after deploying v19: asks for the Calendar and Mail permissions */
+  CalendarApp.getDefaultCalendar().getName(); MailApp.getRemainingDailyQuota(); Logger.log('Permissions OK. Jobs: ' + JSON.stringify(jobsState_()));
+}
+function testJobs() { jobs_(true); Logger.log(JSON.stringify(jobsState_())); }
+function today_() { return Utilities.formatDate(new Date(), TZ_, 'yyyy-MM-dd'); }
+function hourNow_() { return +Utilities.formatDate(new Date(), TZ_, 'H'); }
+function addD_(d, n) { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+function jobsGet_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('JOBS') || '{}'); } catch (e) { return {}; } }
+function jobsSet_(j) { PropertiesService.getScriptProperties().setProperty('JOBS', JSON.stringify(j)); }
+function jobsState_() { const j = jobsGet_(); return { calendar: j.cal || null, archive: j.arch || null, due: j.due || null, email: j.mail || null, error: j.err || '' }; }
+function liveG_(data) { return (data.groups || []).filter(g => !g.archived && !g.test); }
+
+function jobs_(force) {
+  const j = jobsGet_(), now = new Date(), t = today_(), h = hourNow_(); j.err = '';
+  const due = (last, everyMin) => force || !last || (now - new Date(last)) / 60000 >= everyMin;
+  try { if (due(j.cal, 55)) { calJob_(); j.cal = now.toISOString(); } } catch (e) { j.err = 'calendar: ' + e; }
+  if (force || h >= 6) {
+    try { if (force || (j.arch || '').slice(0, 10) !== t) { archiveJob_(); j.arch = now.toISOString(); } } catch (e) { j.err += ' archive: ' + e; }
+    try { if (force || (j.due || '').slice(0, 10) !== t) { const items = dueJob_(); j.due = now.toISOString();
+      if ((j.mail || '').slice(0, 10) !== t && mailJob_(items)) j.mail = now.toISOString(); } } catch (e) { j.err += ' due: ' + e; }
+  }
+  jobsSet_(j);
+}
+
+/* ---------- Google Calendar ---------- */
+function calOf_() { const id = PropertiesService.getScriptProperties().getProperty('CAL_ID'); return id ? CalendarApp.getCalendarById(id) : CalendarApp.getDefaultCalendar(); }
+function at_(date, hh, mm) { return Utilities.parseDate(date + ' ' + ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2), TZ_, 'yyyy-MM-dd HH:mm'); }
+function times_(date, txt, hours) {
+  const m = String(txt || '').match(/(\d{1,2})[:h](\d{2})(?:\s*[–\-]\s*(\d{1,2})[:h](\d{2}))?/);
+  const st = m ? at_(date, +m[1], +m[2]) : at_(date, 8, 30);
+  const en = m && m[3] != null ? at_(date, +m[3], +m[4]) : new Date(st.getTime() + (hours || 2.5) * 3600000);
+  return [st, en];
+}
+function colorOf_(g) { if (g.gcalColor) return String(g.gcalColor); let x = 0; String(g.id).split('').forEach(c => x = (x * 31 + c.charCodeAt(0)) % 9973); return String(x % 11 + 1); }
+function etabOf_(data, g) { const id = g.etab || (data.trainer || {}).etab; const e = (data.etabs || []).filter(x => x.id === id)[0]; return e ? e.name : ''; }
+function calWanted_(data) {
+  const W = {}, t = today_(), old = addD_(t, -7);
+  liveG_(data).forEach(g => {
+    (g.sessions || []).forEach(s => {
+      if (s.doneDate || !s.plannedDate || s.plannedDate < t) return;
+      const tests = (g.assessments || []).filter(a => a.type !== 'Diagnostic' && (a.plannedDate ? a.plannedDate === s.plannedDate : +a.afterSession === s.n)).map(a => a.type);
+      const tt = times_(s.plannedDate, s.plannedTime || g.time, +s.hours || +g.sessionLength || 2.5), teams = s.mode === 'teams', link = s.teamsLink || g.teamsLink || '';
+      const room = s.room || g.room, etab = etabOf_(data, g);
+      W['sess-' + g.id + '-' + s.n] = { title: g.code + ' · S' + s.n + ' · ' + (s.title || 'Session') + tests.map(x => ' + ' + x).join(''), start: tt[0], end: tt[1],
+        loc: teams ? 'Microsoft Teams (en ligne)' : [etab, room ? 'Salle ' + room : ''].filter(Boolean).join(' · '),
+        desc: (teams && link ? link + '\n\n' : '') + (s.objective ? 'Objective: ' + s.objective : ''), color: colorOf_(g) };
+    });
+    (g.assessments || []).forEach(a => {
+      if (a.type !== 'EFM') return;
+      const dl = [];
+      if (a.plannedDate && !a.proposalSent) dl.push(['efmprop', addD_(a.plannedDate, -20), 'Send the EFM proposal to the DP']);
+      if (a.doneDate && !a.gradesReturned) dl.push(['efmgrades', addD_(a.doneDate, 10), 'Return the EFM copies and marks to the DP']);
+      if (a.doneDate && !a.resultsPosted) dl.push(['efmres', addD_(a.doneDate, 15), 'Post the EFM results']);
+      dl.forEach(x => { if (x[1] >= old) W['dl-' + x[0] + '-' + g.id] = { title: g.code + ' · ' + x[2], day: x[1], desc: 'Deadline', color: '11' }; });
+    });
+  });
+  (data.todos || []).forEach(x => { if (x.due && !x.done && x.status !== 'done' && x.gcal !== false && x.due >= old) W['todo-' + x.id] = { title: 'OFPPT to do · ' + x.text, day: x.due, desc: x.group ? 'Group: ' + x.group : '', color: '5' }; });
+  (data.events || []).forEach(e => {
+    if (e.gcal === false || !e.date || e.date < t) return;
+    if (e.time) { const tt = times_(e.date, e.time + (e.end ? '–' + e.end : ''), 1); W['event-' + e.id] = { title: e.title, start: tt[0], end: tt[1], loc: e.place || '', desc: e.note || '', color: '6' }; }
+    else W['event-' + e.id] = { title: e.title, day: e.date, loc: e.place || '', desc: e.note || '', color: '6' };
+  });
+  return W;
+}
+function sigOf_(w) { return [w.title, w.day || '', w.start ? w.start.toISOString() : '', w.end ? w.end.toISOString() : '', w.loc || '', w.desc || ''].join('|'); }
+function calJob_() {
+  const data = read_(), W = calWanted_(data), G = data.gcal || {}, NG = {}, cal = calOf_();
+  let changed = false, calls = 0;
+  const ours = ev => { try { return String(ev.getDescription() || '').indexOf('[ofppt-hub:') >= 0; } catch (e) { return false; } };
+  Object.keys(W).forEach(key => {
+    const w = W[key], sig = sigOf_(w), cur = G[key];
+    if (cur && cur.id && cur.sig === sig) { NG[key] = cur; return; }
+    if (calls >= 40) { if (cur) NG[key] = cur; return; }            /* the rest next hour */
+    let ev = null; if (cur && cur.id) { try { ev = cal.getEventById(cur.id); } catch (e) { ev = null; } }
+    if (ev && !ours(ev)) ev = null;
+    const desc = (w.desc ? w.desc + '\n\n' : '') + '[ofppt-hub:' + key + ']', opt = { description: desc, location: w.loc || '' };
+    if (ev) {
+      ev.setTitle(w.title); ev.setDescription(desc); ev.setLocation(w.loc || '');
+      if (w.day) ev.setAllDayDate(Utilities.parseDate(w.day, TZ_, 'yyyy-MM-dd')); else ev.setTime(w.start, w.end);
+    } else ev = w.day ? cal.createAllDayEvent(w.title, Utilities.parseDate(w.day, TZ_, 'yyyy-MM-dd'), opt) : cal.createEvent(w.title, w.start, w.end, opt);
+    try { if (w.color) ev.setColor(w.color); } catch (e) { }
+    NG[key] = { id: ev.getId(), sig: sig }; changed = true; calls++;
+  });
+  Object.keys(G).forEach(key => {
+    if (key in W) return;
+    changed = true;
+    const cur = G[key]; if (!cur || !cur.id || calls >= 60) { if (cur && cur.id && calls >= 60) NG[key] = cur; return; }
+    try { const ev = cal.getEventById(cur.id); if (ev && ours(ev)) ev.deleteEvent(); } catch (e) { }
+    calls++;
+  });
+  if (!changed) return 0;
+  withLock_(() => { const d = read_(); HubOps.apply(d, { type: 'set', path: ['gcal'], value: NG }); log_(d, 'script', [{ type: 'set', note: 'Calendar sync: ' + calls + ' change(s)' }]); write_(d); });
+  return calls;
+}
+
+/* ---------- archives: groups past archiveUntil go to Drive › archives, a stub stays in data.archives ---------- */
+function archiveJob_() {
+  const t = today_(), data = read_(), old = (data.groups || []).filter(g => g.archived && g.archiveUntil && g.archiveUntil < t);
+  if (!old.length) return 0;
+  const folder = DriveApp.getFolderById(IDS.archives), stubs = [];
+  old.forEach(g => {
+    const ss = g.sessions || [], dates = ss.map(s => s.doneDate || s.plannedDate).filter(Boolean).sort();
+    const from = dates[0] || '', to = dates[dates.length - 1] || '';
+    const f = folder.createFile(g.code + ' · ' + (g.filiere || '') + ' · ' + from + ' → ' + to + '.json', JSON.stringify(g, null, 1), 'application/json');
+    const done = ss.filter(s => s.doneDate).map(s => ({ n: s.n, doneDate: s.doneDate, hours: +(s.doneHours || s.hours || g.sessionLength || 2.5) }));
+    stubs.push({ gid: g.id, code: g.code, filiere: g.filiere || '', color: g.color || '', module: g.module || '', etabName: etabOf_(data, g), from: from, to: to,
+      students: (g.students || []).filter(s => !s.demo).length, hours: g.hours || null, hoursDone: done.reduce((a, x) => a + x.hours, 0), fileId: f.getId(), done: done, at: new Date().toISOString() });
+  });
+  withLock_(() => {
+    const d = read_(), ops = [];
+    stubs.forEach(st => { ops.push({ type: 'remove', path: ['groups'], match: { id: st.gid } }); ops.push({ type: 'upsert', path: ['archives'], match: { gid: st.gid }, value: st }); });
+    ops.forEach(op => HubOps.apply(d, op));
+    log_(d, 'script', [{ type: 'archive', note: 'Moved to Drive archives: ' + stubs.map(x => x.code).join(', ') }]);
+    d.notices = (d.notices || []).concat(stubs.map(x => ({ at: new Date().toISOString(), text: x.code + ' moved to the Drive archives (module finished).' }))).slice(-30);
+    write_(d);
+  });
+  return stubs.length;
+}
+
+/* ---------- due soon: what needs Zakaria in the next 3 days ---------- */
+function dueJob_() {
+  const data = read_(), t = today_(), soon = addD_(t, 3), week = addD_(t, 7), items = [], lim = +data.absLimit || 3;
+  const add = (key, date, text, gid, kind) => items.push({ key: key, date: date || '', text: text, gid: gid || '', kind: kind });
+  const hol = {}; (data.holidays || []).forEach(x => hol[x.date] = x.label || 'holiday');
+  const slots = [];
+  liveG_(data).forEach(g => {
+    const C = g.code;
+    (g.sessions || []).forEach(s => {
+      if (!s.plannedDate) return;
+      if (!s.doneDate && s.plannedDate < t) add('report-' + g.id + '-' + s.n, s.plannedDate, C + ' S' + s.n + ': report the session (attendance, what was done)', g.id, 'report');
+      if (s.doneDate || s.plannedDate < t) return;
+      if (s.plannedDate <= soon) {
+        if (!s.lessonFileId && !s.lessonUrl) add('lesson-' + g.id + '-' + s.n, s.plannedDate, C + ' S' + s.n + ': the lesson is not ready', g.id, 'lesson');
+        else if (s.draft) add('draft-' + g.id + '-' + s.n, s.plannedDate, C + ' S' + s.n + ': the lesson is still a draft', g.id, 'lesson');
+        if (!s.objective) add('obj-' + g.id + '-' + s.n, s.plannedDate, C + ' S' + s.n + ': no objective yet', g.id, 'prep');
+        if (!s.prep) add('prep-' + g.id + '-' + s.n, s.plannedDate, C + ' S' + s.n + ': no lesson plan yet', g.id, 'prep');
+      }
+      const tt = times_(s.plannedDate, s.plannedTime || g.time, +s.hours || +g.sessionLength || 2.5);
+      slots.push({ g: g, s: s, a: tt[0].getTime(), b: tt[1].getTime() });
+      if (hol[s.plannedDate]) add('hol-' + g.id + '-' + s.n, s.plannedDate, C + ' S' + s.n + ' is planned on a holiday (' + hol[s.plannedDate] + ')', g.id, 'clash');
+      if (new Date(s.plannedDate + 'T12:00:00Z').getUTCDay() === 0) add('sun-' + g.id + '-' + s.n, s.plannedDate, C + ' S' + s.n + ' is planned on a Sunday', g.id, 'clash');
+      if (s.hw && s.hw.due && s.hw.due >= t && s.hw.due <= soon) add('hw-' + g.id + '-' + s.n, s.hw.due, C + ' S' + s.n + ': homework due', g.id, 'homework');
+    });
+    (g.assessments || []).forEach(a => {
+      if (a.type === 'Diagnostic' || a.doneDate || !a.plannedDate || a.plannedDate < t || a.plannedDate > week) return;
+      const oral = /oral/i.test(a.format || '');
+      if (oral && !(a.topics || []).length) add('topics-' + g.id + '-' + a.type, a.plannedDate, C + ' ' + a.type + ' (oral): no topics yet', g.id, 'test');
+      if (!oral && !a.paper && !a.online) add('paper-' + g.id + '-' + a.type, a.plannedDate, C + ' ' + a.type + ': the test paper is not made yet (Tests › Make the paper)', g.id, 'test');
+      if (!oral && !a.reading) add('reading-' + g.id + '-' + a.type, a.plannedDate, C + ' ' + a.type + ': no reading text yet', g.id, 'test');
+    });
+    (g.assessments || []).filter(a => a.type === 'EFM').forEach(a => {
+      [[a.plannedDate && !a.proposalSent, a.plannedDate && addD_(a.plannedDate, -20), 'send the EFM proposal to the DP'],
+       [a.doneDate && !a.gradesReturned, a.doneDate && addD_(a.doneDate, 10), 'return the EFM copies and marks to the DP'],
+       [a.doneDate && !a.resultsPosted, a.doneDate && addD_(a.doneDate, 15), 'post the EFM results']].forEach((x, i) => { if (x[0] && x[1] <= soon) add('efm' + i + '-' + g.id, x[1], C + ': ' + x[2], g.id, 'deadline'); });
+    });
+    const q = (g.questions || []).filter(x => !x.answer).length;
+    if (q) add('q-' + g.id, t, C + ': ' + q + ' trainee question(s) to answer', g.id, 'questions');
+    const count = {}; (g.sessions || []).forEach(s => (s.absents || []).forEach(id => count[id] = (count[id] || 0) + 1));
+    (g.students || []).forEach(st => { const n = count[st.id] || 0, al = (g.alerts || {})[st.id]; if (!st.demo && n >= lim && !(al && al.count >= n)) add('abs-' + g.id + '-' + st.id, t, C + ': ' + (st.name || '') + ' has ' + n + ' absences (limit ' + lim + ')', g.id, 'absence'); });
+  });
+  slots.sort((x, y) => x.a - y.a);
+  for (let i = 1; i < slots.length; i++) if (slots[i].a < slots[i - 1].b) add('clash-' + slots[i].g.id + '-' + slots[i].s.n, slots[i].s.plannedDate, slots[i].g.code + ' S' + slots[i].s.n + ' overlaps ' + slots[i - 1].g.code + ' S' + slots[i - 1].s.n, slots[i].g.id, 'clash');
+  const max = +((data.trainer || {}).maxWeeklyHours) || 36, wk = {};
+  slots.forEach(x => { const d = new Date(x.s.plannedDate + 'T12:00:00Z'), m = addD_(x.s.plannedDate, -((d.getUTCDay() + 6) % 7)); wk[m] = (wk[m] || 0) + (x.b - x.a) / 3600000; });
+  Object.keys(wk).forEach(m => { if (wk[m] > max && m <= week) add('hours-' + m, m, 'Week of ' + m + ': ' + wk[m] + ' h planned (more than ' + max + ' h)', '', 'clash'); });
+  (data.todos || []).forEach(x => { if (x.due && x.due <= soon && !x.done && x.status !== 'done') add('todo-' + x.id, x.due, x.text, x.group, 'todo'); });
+  items.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const prev = JSON.stringify(((data.due || {}).items) || []), next = JSON.stringify(items);
+  if (prev !== next || !(data.due || {}).at || data.due.at.slice(0, 10) !== t) withLock_(() => { const d = read_(); HubOps.apply(d, { type: 'set', path: ['due'], value: { at: new Date().toISOString(), items: items } }); write_(d); });
+  return items;
+}
+
+/* ---------- optional morning email to Zakaria himself (Settings › Morning email) ---------- */
+function mailJob_(items) {
+  const data = read_(); if (!(data.notify && data.notify.email)) return false;
+  const live = liveG_(data); if (!live.length) return false;
+  const t = today_(), todays = [];
+  live.forEach(g => (g.sessions || []).forEach(s => { if (s.plannedDate === t && !s.doneDate) todays.push(g.code + ' · S' + s.n + ' · ' + (s.title || '') + (s.plannedTime ? ' · ' + s.plannedTime : '')); }));
+  if (!todays.length && !items.length) return false;
+  const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const html = '<div style="font-family:Arial,sans-serif;font-size:14px;color:#10233F">'
+    + (todays.length ? '<h3 style="color:#14484E">Today</h3><ul>' + todays.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '')
+    + (items.length ? '<h3 style="color:#F07A49">Needs you (next 3 days)</h3><ul>' + items.slice(0, 25).map(x => '<li>' + (x.date ? '<b>' + x.date + '</b> · ' : '') + esc(x.text) + '</li>').join('') + '</ul>' : '')
+    + '<p><a href="https://zakariaghachi-dotcom.github.io/english/">Open ELT ZAKARIA</a></p></div>';
+  MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: 'ELT ZAKARIA · ' + t + (todays.length ? ' · ' + todays.length + ' session(s) today' : '') + (items.length ? ' · ' + items.length + ' to check' : ''), htmlBody: html, name: 'ELT ZAKARIA' });
+  return true;
 }

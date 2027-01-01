@@ -203,9 +203,10 @@ let HC = null;
 async function runHealth() {
   const R = [], add = (ok, t, fix) => R.push([ok, t, fix || '']);
   HC = { running: true, rows: R }; render();
-  let v = null, u = null; try { const r = await API.get({ action: 'ping' }); v = r.version; u = r.usage || null; } catch (e) { }
+  let v = null, u = null, jb = null; try { const r = await API.get({ action: 'ping' }); v = r.version; u = r.usage || null; jb = r.jobs || null; } catch (e) { }
   add(v != null, v != null ? `Sync script answers (version ${v})` : 'Sync script does not answer', 'Check the internet connection, or redeploy the script.');
-  if (v != null) add(v >= 18, `Script version ${v} ${v >= 18 ? '= latest' : '< 18'}`, 'Deploy “OFPPT Hub – sync script v18 (copy)”.');
+  if (v != null) add(v >= 19, `Script version ${v} ${v >= 19 ? '= latest' : '< 19'}`, 'Deploy “OFPPT Hub – sync script v19 (copy)”, then run authorize once.');
+  if (jb) { const ago = x => x ? Math.round((Date.now() - new Date(x)) / 60000) : null, c = ago(jb.calendar); add(!jb.error && c != null && c < 180, jb.error ? `Automatic jobs: ${jb.error}` : c == null ? 'Automatic jobs have not run yet' : `Automatic jobs: calendar ${c < 60 ? c + ' min' : Math.round(c / 60) + ' h'} ago · daily check ${jb.due ? new Date(jb.due).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'not yet'}`, 'In the Apps Script editor run “authorize” once (Calendar and Mail permissions).'); }
   if (v >= 18) { try { const r = await API.get({ action: 'errors' }), wk = new Date(Date.now() - 7 * 864e5).toISOString(), L = (r.errors || []).filter(x => x.last >= wk), n = L.reduce((a, x) => a + (x.count || 1), 0); add(!L.length, L.length ? `${n} error report(s) this week (${L.length} different): ${L[L.length - 1].m.slice(0, 80)}` : 'No error reported by the app or the trainee page this week', 'Ask Claude: “Check the error reports.”'); } catch (e) { } }
   if (u) { const pc = u.minutes / u.limit; add(pc < 0.67, `Google script time today: ${u.minutes} of ${u.limit} min (${u.runs} automatic runs${u.skipped ? `, ${u.skipped} light runs to save time` : ''})`, pc < 0.84 ? 'Audio is paused for today to save time; it starts again tomorrow.' : 'Audio and pictures are paused for today; Claude’s changes and online tests still go through.'); }
   const p = ls.get(LS.pending, []).length; add(!p, p ? `${p} change(s) waiting to be sent` : 'Every change is sent to Drive', 'Tap the sync button while online.');
