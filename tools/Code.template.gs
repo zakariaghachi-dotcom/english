@@ -793,7 +793,7 @@ function calJob_() {
     if (key in W) return;
     changed = true;
     const cur = G[key]; if (!cur || !cur.id || calls >= 60) { if (cur && cur.id && calls >= 60) NG[key] = cur; return; }
-    try { const ev = cal.getEventById(cur.id); if (ev && ours(ev)) ev.deleteEvent(); } catch (e) { }
+    try { const ev = cal.getEventById(cur.id); if (ev && ours(ev) && ev.getEndTime().getTime() > Date.now()) ev.deleteEvent(); } catch (e) { }   /* past events stay in the calendar as a record */
     calls++;
   });
   if (!changed) return 0;
