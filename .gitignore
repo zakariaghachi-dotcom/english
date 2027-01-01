@@ -1,0 +1,7 @@
+# never commit these
+*.gs
+keystore.properties
+*.jks
+*.keystore
+hub.json
+node_modules/

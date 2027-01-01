@@ -1,19 +1,21 @@
 # Every new version of OFPPT Hub is checked before it goes online.
 # 1. "checks": opens every screen of the app with made-up data (tests/fixture.json), checks the marks
 #    formula, the platform Excel file, the scanner and the trainee page (tests/run.js).
-# 2. "publish": only if the checks pass, the app is published on GitHub Pages.
-#    (Needs Settings › Pages › Source = "GitHub Actions". Until then Pages keeps publishing from the branch.)
+# 2. "publish": only for the main branch and only if the checks pass, the app is published on GitHub Pages.
+# Work in progress goes to the "dev" branch (or any other branch / pull request): checked, never published.
+# "stable-3.9.3" = the known good version of 01/01/2027 (restore point). Never change it.
 name: Checks and publish
 on:
   push:
-    branches: [main]
+    branches: ['**']
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
-  group: pages
+  group: checks-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   checks:
@@ -32,8 +34,8 @@ jobs:
         run: node tests/run.js
   publish:
     needs: checks
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    continue-on-error: true
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
