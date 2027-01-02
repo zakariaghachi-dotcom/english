@@ -96,7 +96,7 @@ function readyTags(g, s) { // what is ready for this session: lesson plan, deck,
   const P = s.prep || {}, plan = (P.parts || []).length || (P.intro || []).length, prep = s.prepPack, st = roster(g), pd = prep ? Object.keys(((g.prepSubs || {})[s.n]) || {}).length : 0;
   return (plan && !s.doneDate ? `<i class="${s.draft ? 'draft' : 'ok'}">${s.draft ? '✎ Draft' : '✓ Final'}</i>` : '') + [[plan, 'Lesson plan'], [s.lessonUrl || s.lessonFileId, 'Slides'], [s.check, 'Objective check']].map(([ok, l]) => `<i class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${l}</i>`).join('') + (prep ? `<i class="ok">Prep pack ${pd}/${st.length}</i>` : '');
 }
-const NEW_TEXT = 'The sync script now does the routine work by itself: Google Calendar every hour, a morning check of what needs you in the next 3 days (Settings › Automatic daily check, optional morning email), and finished groups moved to the Drive archives. Deploy script v19 and run “authorize” once.';
+const NEW_TEXT = 'Your professional email (@ofppt.ma) is now in your trainer details and the Trainer\'s Pedagogical Folder.';
 function vHome() {
   const t = today(), nx = nextSession(), todayS = nx.filter(x => x.s.plannedDate === t), focus = todayS.length ? todayS : nx.filter(x => x.s.plannedDate === (nx[0] && nx[0].s.plannedDate));
   const lh = lastHeld(), att = lh ? sessionAttendance(lh.g, lh.s) : null, bd = briefDone();

@@ -1,7 +1,7 @@
 /* OFPPT Hub — pop-up to fill and edit the trainer identification of the folder (details, skills assessment,
    further training, training this year, other activities). Saved with set ops + one userEdits entry. */
 'use strict';
-const TI_FIELDS = [['nom', 'Full name'], ['matricule', 'Staff number'], ['dateRecrutement', 'Recruitment date', 'date'], ['grade', 'Grade'], ['diplome', 'Diploma'], ['dateDiplome', 'Date obtained (year or date)'], ['specialiteOrigine', 'Original specialty'], ['specialiteAffectation', 'Assigned specialty'], ['maxWeeklyHours', 'Max teaching hours a week (timetable check)', 'number']];
+const TI_FIELDS = [['nom', 'Full name'], ['matricule', 'Staff number'], ['email', 'Professional email (@ofppt.ma)', 'email'], ['dateRecrutement', 'Recruitment date', 'date'], ['grade', 'Grade'], ['diplome', 'Diploma'], ['dateDiplome', 'Date obtained (year or date)'], ['specialiteOrigine', 'Original specialty'], ['specialiteAffectation', 'Assigned specialty'], ['maxWeeklyHours', 'Max teaching hours a week (timetable check)', 'number']];
 const TI_LISTS = [
   ['competences', 'Skills assessment results', [['module', 'Module'], ['niveau', 'Level', 'sel', ['', 'Mastered', 'Initiated', 'Beginner', 'Not assessed']]]],
   ['perfectionnement', 'Further training in the last two years', [['date', 'Date', 'date'], ['lieu', 'Place'], ['theme', 'Theme'], ['modules', 'Modules concerned'], ['filieres', 'Fields']]],
@@ -11,7 +11,7 @@ const TI_LISTS = [
 let TI = null; // working copy while the pop-up is open
 function tiInput(name, label, type, val, opts) {
   if (type === 'sel') return `<label><span>${esc(label)}</span><select name="${name}">${opts.map(o => `<option ${o === (val || '') ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
-  return `<label><span>${esc(label)}</span><input name="${name}" type="${type === 'date' ? 'date' : type === 'number' ? 'number' : 'text'}" ${type === 'number' ? 'min="1" max="60" placeholder="36"' : ''} value="${esc(val || '')}"></label>`;
+  return `<label><span>${esc(label)}</span><input name="${name}" type="${type === 'date' ? 'date' : type === 'number' ? 'number' : type === 'email' ? 'email' : 'text'}" ${type === 'number' ? 'min="1" max="60" placeholder="36"' : ''} value="${esc(val || '')}"></label>`;
 }
 function tiHtml() {
   const t = TI.trainer;
